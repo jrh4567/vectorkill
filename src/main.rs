@@ -1,0 +1,79 @@
+#![allow(non_snake_case)]
+use macroquad::prelude::*;
+
+fn vc_conf() -> Conf {
+	Conf {
+		window_title: "Vectorkill".to_owned(),
+// 		window_width: 1920,
+// 		window_height: 1080,
+		high_dpi: true,
+		sample_count: 1,
+		.. Default::default()
+	}
+}
+
+#[macroquad::main(vc_conf)]
+async fn main() {
+	let VIRTUAL_WIDTH = 1920.;
+	let VIRTUAL_HEIGHT = 1080.;
+	let playerVec = Vec2 { x: 40., y: 40. };
+	let mut player = Player { pos: playerVec, speed: 3.0 };
+
+    loop {
+        clear_background(BLANK);
+		
+		if is_key_down(KeyCode::W) {
+			player.pos.y -= player.speed
+		}
+		if is_key_down(KeyCode::S) {
+			player.pos.y += player.speed
+		}
+		if is_key_down(KeyCode::D) {
+			player.pos.x += player.speed
+		}
+		if is_key_down(KeyCode::A) {
+			player.pos.x -= player.speed
+		}
+		
+		
+		
+//         draw_line(40.0, 40.0, 100.0, 200.0, 15.0, BLUE);
+//         draw_rectangle(screen_width() / 2.0 - 60.0, 100.0, 120.0, 60.0, GREEN);
+//         draw_circle(player.pos.0, player.pos.1, 20.0, BLUE);
+		draw_player(player.pos, mouse_position());
+		if is_mouse_button_down(MouseButton::Left) {
+			draw_attack(player.pos, mouse_position());
+		}
+        draw_text(format!("FPS: {}", get_fps()).as_str(), 0., 16., 32., GRAY);
+
+        next_frame().await
+    }
+}
+
+struct Player {
+	pos: Vec2,
+	speed: f32
+}
+
+fn draw_player(playerVec: Vec2, mousePos: (f32, f32)) {
+	draw_circle(playerVec.x, playerVec.y, 20.0, BLUE);
+// 	playerVec = DVec2 { x: playerPos.0, y: playerPos.1 };
+	let mouseVec = Vec2 { x: mousePos.0, y: mousePos.1 };
+	let sub = playerVec - mouseVec;
+	let norm = -sub.normalize();
+	let tx = playerVec.x + 10f32 * norm.x;
+	let ty = playerVec.y + 10f32 * norm.y;
+	draw_circle(tx, ty, 5.0, RED)
+	
+}
+
+fn draw_attack(playerVec: Vec2, mousePos: (f32, f32)) {
+	draw_circle(playerVec.x, playerVec.y, 20.0, BLUE);
+// 	playerVec = Vec2 { x: playerPos.0, y: playerPos.1 };
+	let mouseVec = Vec2 { x: mousePos.0, y: mousePos.1 };
+	let sub = playerVec - mouseVec;
+	let norm = -sub.normalize();
+	let tx = playerVec.x + 10000f32 * norm.x;
+	let ty = playerVec.y + 10000f32 * norm.y;
+	draw_line(playerVec.x, playerVec.y, tx, ty, 3.0, RED);
+}
