@@ -17,10 +17,18 @@ async fn main() {
 	let VIRTUAL_WIDTH = 1920.;
 	let VIRTUAL_HEIGHT = 1080.;
 	let playerVec = Vec2 { x: 40., y: 40. };
-	let mut player = Player { pos: playerVec, speed: 3.0 };
-
+	let mut player = Player { pos: playerVec, speed: 3.0, health: 20, max_health: 40 };
+	let mut cam = Camera2D {
+		target: playerVec,
+		.. Default::default()
+	};
+// 	cam.target(playerVec);
+	
+	
     loop {
+//     	set_camera(&cam);
         clear_background(BLANK);
+//         set_camera(&Camera2D::default());
 		
 		if is_key_down(KeyCode::W) {
 			player.pos.y -= player.speed
@@ -44,6 +52,7 @@ async fn main() {
 		if is_mouse_button_down(MouseButton::Left) {
 			draw_attack(player.pos, mouse_position());
 		}
+		draw_hud(&player, screen_width()/2., screen_height()/2.);
         draw_text(format!("FPS: {}", get_fps()).as_str(), 0., 16., 32., GRAY);
 
         next_frame().await
@@ -52,7 +61,9 @@ async fn main() {
 
 struct Player {
 	pos: Vec2,
-	speed: f32
+	speed: f32,
+	max_health: i32,
+	health: i32
 }
 
 fn draw_player(playerVec: Vec2, mousePos: (f32, f32)) {
@@ -76,4 +87,16 @@ fn draw_attack(playerVec: Vec2, mousePos: (f32, f32)) {
 	let tx = playerVec.x + 10000f32 * norm.x;
 	let ty = playerVec.y + 10000f32 * norm.y;
 	draw_line(playerVec.x, playerVec.y, tx, ty, 3.0, RED);
+}
+
+fn draw_hud(player: &Player, x: f32, y: f32) {
+	let mut health_str = String::new();
+	for i in 1..player.max_health {
+		if i <= player.health {
+			health_str.push('#');
+		} else {
+			health_str.push('_');
+		}
+	}
+	draw_text(&health_str, x, y, 32., RED);
 }
