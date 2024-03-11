@@ -17,7 +17,8 @@ async fn main() {
 	let VIRTUAL_WIDTH = 1920.;
 	let VIRTUAL_HEIGHT = 1080.;
 	let playerVec = Vec2 { x: 40., y: 40. };
-	let mut player = Player { pos: playerVec, speed: 3.0, health: 20, max_health: 40 };
+	let mut player = Player { pos: playerVec, speed: 3.0, health: 30, max_health: 40 };
+	let mut projectile_list = Vec::new();
 	let mut cam = Camera2D {
 		target: playerVec,
 		.. Default::default()
@@ -51,9 +52,11 @@ async fn main() {
 		draw_player(player.pos, mouse_position());
 		if is_mouse_button_down(MouseButton::Left) {
 			draw_attack(player.pos, mouse_position());
+			player.attack(Vec2 {x:mouse_position().0, y:mouse_position().1}, 0.5, 1, &mut projectile_list);
 		}
+		tick_all_projectiles(&mut projectile_list);
 		draw_hud(&player, screen_width()/2., 5.);
-        draw_text(format!("FPS: {}", get_fps()).as_str(), 0., 16., 32., GRAY);
+        draw_text(format!("FPS: {fps:0>3} P: {p}", fps=get_fps(), p=projectile_list.len()).as_str(), 0., 16., 32., GRAY);
 
         next_frame().await
     }
@@ -95,4 +98,54 @@ fn draw_hud(player: &Player, x: f32, y: f32) {
 	let actual = (player.health * mult) as f32;
 	draw_rectangle(x - max / 2., y, max as f32, 20., GRAY);
 	draw_rectangle(x - max / 2., y, actual as f32, 20., RED);
+}
+
+impl Player {
+	fn attack(&self, target: Vec2, speed: f32, damage: i32, projList: &mut Vec<Projectile>) {
+		let norm = -(self.pos - target).normalize();
+		let vel = Vec2 { x: norm.x * speed, y: norm.y * speed };
+		projList.push(Projectile { pos: self.pos, vel: vel, size: 3., damage: 3 } )
+	}
+}
+
+struct Projectile {
+	pos: Vec2,
+	vel: Vec2,
+	size: f32,
+	damage: i32
+}
+
+impl Projectile {
+	
+	fn offscreen(&self) -> bool {
+		if self.pos.x < 0. ||
+		   self.pos.x > screen_width() ||
+		   self.pos.y < 0. ||
+		   self.pos.y > screen_height() {
+		   	    return true;
+		   } else {
+		   		return false;
+		   }
+	}
+	
+	fn tick(&mut self) {
+		self.pos += self.vel;
+	}
+	
+	fn draw(&self) {
+		draw_circle(self.pos.x, self.pos.y, self.size, YELLOW);
+	}
+}
+
+fn tick_all_projectiles(list: &mut Vec<Projectile>) {
+	// remove all offscreen projectiles
+	list.retain(|proj| {
+		!proj.offscreen()
+	});
+	
+	for proj in list {
+		proj.tick();
+		proj.draw();
+	}
+
 }
