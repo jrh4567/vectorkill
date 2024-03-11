@@ -69,16 +69,19 @@ struct Player {
 	health: i32
 }
 
-fn draw_player(playerVec: Vec2, mousePos: (f32, f32)) {
-	draw_circle(playerVec.x, playerVec.y, 20.0, BLUE);
-// 	playerVec = DVec2 { x: playerPos.0, y: playerPos.1 };
-	let mouseVec = Vec2 { x: mousePos.0, y: mousePos.1 };
-	let sub = playerVec - mouseVec;
-	let norm = -sub.normalize();
-	let tx = playerVec.x + 10f32 * norm.x;
-	let ty = playerVec.y + 10f32 * norm.y;
-	draw_circle(tx, ty, 5.0, RED)
-	
+impl Player {
+	fn draw_player(&self, mousePos: (f32, f32)) {
+		draw_circle(self.pos.x, self.pos.y, 20.0, BLUE);
+	// 	playerVec = DVec2 { x: playerPos.0, y: playerPos.1 };
+		let mouseVec = Vec2 { x: mousePos.0, y: mousePos.1 };
+		let sub = self.pos - mouseVec;
+		let norm = -sub.normalize();
+		let tx = self.pos.x + 10f32 * norm.x;
+		let ty = self.pos.y + 10f32 * norm.y;
+		draw_circle(tx, ty, 5.0, RED)
+		
+	}
+
 }
 
 fn draw_attack(playerVec: Vec2, mousePos: (f32, f32)) {
@@ -147,5 +150,4 @@ fn tick_all_projectiles(list: &mut Vec<Projectile>) {
 		proj.tick();
 		proj.draw();
 	}
-
 }
