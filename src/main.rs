@@ -19,17 +19,26 @@ async fn main() {
 	let playerVec = Vec2 { x: 40., y: 40. };
 	let mut player = Player { pos: playerVec, speed: 3.0, health: 30, max_health: 40 };
 	let mut projectile_list = Vec::new();
+	let mut mouse_pos: Vec2;
 	let mut cam = Camera2D {
 		target: playerVec,
+		zoom: Vec2 { x: (2./screen_width()), y: 2./screen_height() },
 		.. Default::default()
 	};
 // 	cam.target(playerVec);
 	
 	
     loop {
-//     	set_camera(&cam);
+    	cam.target = player.pos;
+    	set_camera(&cam);
         clear_background(BLANK);
 //         set_camera(&Camera2D::default());
+		
+		mouse_pos = {
+			let mpos = mouse_position();
+			let mv = Vec2 {mpos.0, mpos.1};
+			Camera2D.screen_to_world(mv)
+		};
 		
 		if is_key_down(KeyCode::W) {
 			player.pos.y -= player.speed
@@ -55,9 +64,17 @@ async fn main() {
 			player.attack(Vec2 {x:mouse_position().0, y:mouse_position().1}, 0.5, 1, &mut projectile_list);
 		}
 		tick_all_projectiles(&mut projectile_list);
+		
+// 		set_camera(&Camera2D::default());
+		draw_circle(0.,0.,25.,YELLOW);
+		draw_rectangle_lines(0.,0.,screen_width(), screen_height(), 3., YELLOW);
+		let cam_mouse = mouse_position();
+		set_default_camera();
+		//draw HUD to screen space
+		draw_circle(0.,0.,25.,RED);
 		draw_hud(&player, screen_width()/2., 5.);
         draw_text(format!("FPS: {fps:0>3} P: {p}", fps=get_fps(), p=projectile_list.len()).as_str(), 0., 16., 32., GRAY);
-
+		draw_text(format!("cam: {},{} screen: {},{}", cam_mouse.0, cam_mouse.1, mouse_position().0, mouse_position().1).as_str(), 0., 32., 32., GRAY);
         next_frame().await
     }
 }
