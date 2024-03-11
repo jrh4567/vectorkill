@@ -52,7 +52,7 @@ async fn main() {
 		if is_mouse_button_down(MouseButton::Left) {
 			draw_attack(player.pos, mouse_position());
 		}
-		draw_hud(&player, screen_width()/2., screen_height()/2.);
+		draw_hud(&player, screen_width()/2., 5.);
         draw_text(format!("FPS: {}", get_fps()).as_str(), 0., 16., 32., GRAY);
 
         next_frame().await
@@ -90,13 +90,9 @@ fn draw_attack(playerVec: Vec2, mousePos: (f32, f32)) {
 }
 
 fn draw_hud(player: &Player, x: f32, y: f32) {
-	let mut health_str = String::new();
-	for i in 1..player.max_health {
-		if i <= player.health {
-			health_str.push('#');
-		} else {
-			health_str.push('_');
-		}
-	}
-	draw_text(&health_str, x, y, 32., RED);
+	let mult = 5;
+	let max = (player.max_health * mult) as f32;
+	let actual = (player.health * mult) as f32;
+	draw_rectangle(x - max / 2., y, max as f32, 20., GRAY);
+	draw_rectangle(x - max / 2., y, actual as f32, 20., RED);
 }
