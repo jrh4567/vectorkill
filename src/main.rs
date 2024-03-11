@@ -49,7 +49,7 @@ async fn main() {
 //         draw_line(40.0, 40.0, 100.0, 200.0, 15.0, BLUE);
 //         draw_rectangle(screen_width() / 2.0 - 60.0, 100.0, 120.0, 60.0, GREEN);
 //         draw_circle(player.pos.0, player.pos.1, 20.0, BLUE);
-		draw_player(player.pos, mouse_position());
+		player.draw(mouse_position());
 		if is_mouse_button_down(MouseButton::Left) {
 			draw_attack(player.pos, mouse_position());
 			player.attack(Vec2 {x:mouse_position().0, y:mouse_position().1}, 0.5, 1, &mut projectile_list);
@@ -70,7 +70,7 @@ struct Player {
 }
 
 impl Player {
-	fn draw_player(&self, mousePos: (f32, f32)) {
+	fn draw(&self, mousePos: (f32, f32)) {
 		draw_circle(self.pos.x, self.pos.y, 20.0, BLUE);
 	// 	playerVec = DVec2 { x: playerPos.0, y: playerPos.1 };
 		let mouseVec = Vec2 { x: mousePos.0, y: mousePos.1 };
@@ -79,7 +79,12 @@ impl Player {
 		let tx = self.pos.x + 10f32 * norm.x;
 		let ty = self.pos.y + 10f32 * norm.y;
 		draw_circle(tx, ty, 5.0, RED)
-		
+	}
+	
+	fn attack(&self, target: Vec2, speed: f32, damage: i32, projList: &mut Vec<Projectile>) {
+		let norm = -(self.pos - target).normalize();
+		let vel = Vec2 { x: norm.x * speed, y: norm.y * speed };
+		projList.push(Projectile { pos: self.pos, vel: vel, size: 3., damage: 3 } )
 	}
 
 }
@@ -90,8 +95,8 @@ fn draw_attack(playerVec: Vec2, mousePos: (f32, f32)) {
 	let mouseVec = Vec2 { x: mousePos.0, y: mousePos.1 };
 	let sub = playerVec - mouseVec;
 	let norm = -sub.normalize();
-	let tx = playerVec.x + 10000f32 * norm.x;
-	let ty = playerVec.y + 10000f32 * norm.y;
+	let tx = playerVec.x + 10000. * norm.x;
+	let ty = playerVec.y + 10000. * norm.y;
 	draw_line(playerVec.x, playerVec.y, tx, ty, 3.0, RED);
 }
 
@@ -101,14 +106,6 @@ fn draw_hud(player: &Player, x: f32, y: f32) {
 	let actual = (player.health * mult) as f32;
 	draw_rectangle(x - max / 2., y, max as f32, 20., GRAY);
 	draw_rectangle(x - max / 2., y, actual as f32, 20., RED);
-}
-
-impl Player {
-	fn attack(&self, target: Vec2, speed: f32, damage: i32, projList: &mut Vec<Projectile>) {
-		let norm = -(self.pos - target).normalize();
-		let vel = Vec2 { x: norm.x * speed, y: norm.y * speed };
-		projList.push(Projectile { pos: self.pos, vel: vel, size: 3., damage: 3 } )
-	}
 }
 
 struct Projectile {
