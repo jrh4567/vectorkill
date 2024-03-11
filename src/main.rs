@@ -36,8 +36,8 @@ async fn main() {
 		
 		mouse_pos = {
 			let mpos = mouse_position();
-			let mv = Vec2 {mpos.0, mpos.1};
-			Camera2D.screen_to_world(mv)
+			let mv = Vec2 {x:mpos.0, y:mpos.1};
+			cam.screen_to_world(mv)
 		};
 		
 		if is_key_down(KeyCode::W) {
@@ -58,23 +58,23 @@ async fn main() {
 //         draw_line(40.0, 40.0, 100.0, 200.0, 15.0, BLUE);
 //         draw_rectangle(screen_width() / 2.0 - 60.0, 100.0, 120.0, 60.0, GREEN);
 //         draw_circle(player.pos.0, player.pos.1, 20.0, BLUE);
-		player.draw(mouse_position());
+		player.draw(mouse_pos);
 		if is_mouse_button_down(MouseButton::Left) {
-			draw_attack(player.pos, mouse_position());
-			player.attack(Vec2 {x:mouse_position().0, y:mouse_position().1}, 0.5, 1, &mut projectile_list);
+			draw_attack(player.pos, mouse_pos);
+			player.attack(mouse_pos, 0.5, 1, &mut projectile_list);
 		}
 		tick_all_projectiles(&mut projectile_list);
 		
 // 		set_camera(&Camera2D::default());
 		draw_circle(0.,0.,25.,YELLOW);
 		draw_rectangle_lines(0.,0.,screen_width(), screen_height(), 3., YELLOW);
-		let cam_mouse = mouse_position();
+		let cam_mouse = mouse_pos;
 		set_default_camera();
 		//draw HUD to screen space
 		draw_circle(0.,0.,25.,RED);
 		draw_hud(&player, screen_width()/2., 5.);
         draw_text(format!("FPS: {fps:0>3} P: {p}", fps=get_fps(), p=projectile_list.len()).as_str(), 0., 16., 32., GRAY);
-		draw_text(format!("cam: {},{} screen: {},{}", cam_mouse.0, cam_mouse.1, mouse_position().0, mouse_position().1).as_str(), 0., 32., 32., GRAY);
+		draw_text(format!("cam: {},{} screen: {},{}", cam_mouse.x, cam_mouse.y, mouse_position().0, mouse_position().1).as_str(), 0., 32., 32., GRAY);
         next_frame().await
     }
 }
@@ -87,11 +87,11 @@ struct Player {
 }
 
 impl Player {
-	fn draw(&self, mousePos: (f32, f32)) {
+	fn draw(&self, mousePos: Vec2) {
 		draw_circle(self.pos.x, self.pos.y, 20.0, BLUE);
 	// 	playerVec = DVec2 { x: playerPos.0, y: playerPos.1 };
-		let mouseVec = Vec2 { x: mousePos.0, y: mousePos.1 };
-		let sub = self.pos - mouseVec;
+// 		let mouseVec = Vec2 { x: mousePos.0, y: mousePos.1 };
+		let sub = self.pos - mousePos;
 		let norm = -sub.normalize();
 		let tx = self.pos.x + 10f32 * norm.x;
 		let ty = self.pos.y + 10f32 * norm.y;
@@ -106,11 +106,11 @@ impl Player {
 
 }
 
-fn draw_attack(playerVec: Vec2, mousePos: (f32, f32)) {
+fn draw_attack(playerVec: Vec2, mousePos: Vec2) {
 	draw_circle(playerVec.x, playerVec.y, 20.0, BLUE);
 // 	playerVec = Vec2 { x: playerPos.0, y: playerPos.1 };
-	let mouseVec = Vec2 { x: mousePos.0, y: mousePos.1 };
-	let sub = playerVec - mouseVec;
+// 	let mouseVec = Vec2 { x: mousePos.0, y: mousePos.1 };
+	let sub = playerVec - mousePos;
 	let norm = -sub.normalize();
 	let tx = playerVec.x + 10000. * norm.x;
 	let ty = playerVec.y + 10000. * norm.y;
