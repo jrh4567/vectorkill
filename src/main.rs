@@ -28,8 +28,8 @@ async fn main() {
 	
 	let mut basicEnemy = BasicEnemy { pos: Vec2 { x: 200., y: 200. },
 						vel: Vec2 { x:0.0,y:0.0 },
-						health: 20,
-						max_health: 20 };
+						health: 40,
+						max_health: 40 };
 	
 	let mut projectile_list = Vec::new();
 	let mut mouse_pos: Vec2;
@@ -81,6 +81,7 @@ async fn main() {
 		}
 		tick_all_projectiles(&mut projectile_list);
 		basicEnemy.tick(player.pos);
+		basicEnemy.handle_projectile_collision(&mut projectile_list);
 		basicEnemy.draw();
 		draw_circle(0.,0.,25.,YELLOW);
 		draw_rectangle_lines(0.,0.,screen_width(), screen_height(), 3., YELLOW);
@@ -203,12 +204,34 @@ impl BasicEnemy {
 							s, 
 							s,
 							2., RED);
+		draw_text(format!("{}",self.health).as_str(), self.pos.x - s/2., self.pos.y + s/4., 17., RED);
 	}
 	
 	fn tick(&mut self, target: Vec2) {
+		// move enemy
 		let speed = cmp::min(self.max_health/self.health, 2) as f32;
 		let norm = -(self.pos - target).normalize();
 		self.vel = Vec2 { x: norm.x * speed, y: norm.y * speed };
 		self.pos += self.vel;
+	}
+	
+	fn handle_projectile_collision(&mut self, proj_list: &mut Vec<Projectile>) {
+		proj_list.retain(|proj| {
+			! self.is_proj_colliding(proj)
+		});
+		
+	}
+	
+	fn is_proj_colliding(&mut self, proj: &Projectile) -> bool {
+		// for every point along the outside of the proj, is it within the area of self?
+		// for projetiles, can simplify to just be the center point bc they're so small
+		let sp = self.pos;
+		let pp = proj.pos;
+		let ss = cmp::min(self.health * 2, 20) as f32;
+		let result = pp.x >= sp.x && pp.x <= sp.x + ss && pp.y >= sp.y && pp.y <= sp.y + ss;
+		if result {
+			self.health -= proj.damage;
+		}
+		return result;
 	}
 }
