@@ -15,23 +15,23 @@ fn vc_conf() -> Conf {
 
 #[macroquad::main(vc_conf)]
 async fn main() {
-	let VIRTUAL_WIDTH = 1920.;
-	let VIRTUAL_HEIGHT = 1080.;
 	let playerVec = Vec2 { x: 40., y: 40. };
 	
 	let mut player = Player { pos: playerVec, 
 							speed: 3.0, 
 							health: 30, 
 							max_health: 40, 
-							attack_cooldown: 0.3f64, 
+							attack_cooldown: 0.15f64, 
 							last_attack: 0.0 };
 	
-	let mut basicEnemy = BasicEnemy { pos: Vec2 { x: 200., y: 200. },
+	let mut basicEnemy = BasicEnemy { pos: Vec2 { x: 500., y: 500. },
 						vel: Vec2 { x:0.0,y:0.0 },
 						health: 40,
 						max_health: 40 };
 	
 	let mut projectile_list = Vec::new();
+	let mut enemy_list = Vec::new();
+	enemy_list.push(basicEnemy);
 	let mut mouse_pos: Vec2;
 	let mut curr_time: f64;
 	let mut cam = Camera2D {
@@ -76,13 +76,11 @@ async fn main() {
 //         draw_circle(player.pos.0, player.pos.1, 20.0, BLUE);
 		player.draw(mouse_pos);
 		if is_mouse_button_down(MouseButton::Left) {
-			draw_attack(player.pos, mouse_pos);
-			player.attack(mouse_pos, 3.5, 1, curr_time, &mut projectile_list);
+// 			draw_attack(player.pos, mouse_pos);
+			player.attack(mouse_pos, 3.5, 3, curr_time, &mut projectile_list);
 		}
 		tick_all_projectiles(&mut projectile_list);
-		basicEnemy.tick(player.pos);
-		basicEnemy.handle_projectile_collision(&mut projectile_list);
-		basicEnemy.draw();
+		tick_all_enemies(player.pos, &mut enemy_list, &mut projectile_list);
 		draw_circle(0.,0.,25.,YELLOW);
 		draw_rectangle_lines(0.,0.,screen_width(), screen_height(), 3., YELLOW);
 		
@@ -123,7 +121,7 @@ impl Player {
 		}
 		let norm = -(self.pos - target).normalize();
 		let vel = Vec2 { x: norm.x * speed, y: norm.y * speed };
-		projList.push(Projectile { pos: self.pos, vel: vel, size: 3., damage: 3 } );
+		projList.push(Projectile { pos: self.pos, vel: vel, size: 3., damage: damage } );
 		self.last_attack = time;
 	}
 
@@ -198,7 +196,7 @@ struct BasicEnemy {
 
 impl BasicEnemy {
 	fn draw(&self) {
-		let s = cmp::min(self.health * 2, 20) as f32;
+		let s = cmp::max(self.health * 2, 20) as f32;
 		draw_rectangle_lines(self.pos.x - s/2.,
 							self.pos.y - s/2.,
 							s, 
@@ -227,11 +225,26 @@ impl BasicEnemy {
 		// for projetiles, can simplify to just be the center point bc they're so small
 		let sp = self.pos;
 		let pp = proj.pos;
-		let ss = cmp::min(self.health * 2, 20) as f32;
-		let result = pp.x >= sp.x && pp.x <= sp.x + ss && pp.y >= sp.y && pp.y <= sp.y + ss;
+		let ss = cmp::max(self.health * 2, 20) as f32;
+		let result = pp.x >= sp.x - ss/2. && pp.x <= sp.x + ss/2. && pp.y >= sp.y - ss/2. && pp.y <= sp.y + ss/2.;
 		if result {
 			self.health -= proj.damage;
 		}
 		return result;
+	}
+}
+
+fn tick_all_enemies(target: Vec2, enemy_list: &mut Vec<BasicEnemy>, proj_list: &mut Vec<Projectile>) {
+	for e in &mut *enemy_list {
+		e.handle_projectile_collision(proj_list);
+	}
+	
+	enemy_list.retain(|e| {
+		e.health > 0
+	});
+	
+	for e in enemy_list {
+		e.tick(target);
+		e.draw();
 	}
 }
