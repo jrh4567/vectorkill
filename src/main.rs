@@ -19,7 +19,7 @@ async fn main() {
 	
 	let mut player = Player { pos: playerVec, 
 							speed: 3.0, 
-							health: 30, 
+							health: 40, 
 							max_health: 40, 
 							attack_cooldown: 0.15f64, 
 							last_attack: 0.0 };
@@ -80,7 +80,7 @@ async fn main() {
 			player.attack(mouse_pos, 3.5, 3, curr_time, &mut projectile_list);
 		}
 		tick_all_projectiles(&mut projectile_list);
-		tick_all_enemies(player.pos, &mut enemy_list, &mut projectile_list);
+		tick_all_enemies(&mut player, &mut enemy_list, &mut projectile_list);
 		draw_circle(0.,0.,25.,YELLOW);
 		draw_rectangle_lines(0.,0.,screen_width(), screen_height(), 3., YELLOW);
 		
@@ -217,7 +217,6 @@ impl BasicEnemy {
 		proj_list.retain(|proj| {
 			! self.is_proj_colliding(proj)
 		});
-		
 	}
 	
 	fn is_proj_colliding(&mut self, proj: &Projectile) -> bool {
@@ -232,11 +231,31 @@ impl BasicEnemy {
 		}
 		return result;
 	}
+	
+	fn is_player_colliding(&mut self, player: &mut Player) -> bool {
+		let sp = self.pos;
+		let pp = player.pos;
+		let pr = 10.; //player radius
+		let s = cmp::max(self.health * 2, 20) as f32;
+		let pt_arr: [Vec2; 4] = [ Vec2 {x:pp.x+pr,y:pp.y},
+								Vec2 {x:pp.x-pr,y:pp.y},
+								Vec2 {x:pp.x,y:pp.y+pr},
+								Vec2 {x:pp.x,y:pp.y-pr}];
+		for pt in pt_arr {
+			if is_pt_in_box_c(pt, self.pos.x, self.pos.y, s) {
+				player.health -= self.health;
+				self.health = 0;
+				return true;
+			}
+		}
+		return false;
+	}
 }
 
-fn tick_all_enemies(target: Vec2, enemy_list: &mut Vec<BasicEnemy>, proj_list: &mut Vec<Projectile>) {
+fn tick_all_enemies(player: &mut Player, enemy_list: &mut Vec<BasicEnemy>, proj_list: &mut Vec<Projectile>) {
 	for e in &mut *enemy_list {
 		e.handle_projectile_collision(proj_list);
+		e.is_player_colliding(player);
 	}
 	
 	enemy_list.retain(|e| {
@@ -244,7 +263,19 @@ fn tick_all_enemies(target: Vec2, enemy_list: &mut Vec<BasicEnemy>, proj_list: &
 	});
 	
 	for e in enemy_list {
-		e.tick(target);
+		e.tick(player.pos);
 		e.draw();
 	}
+}
+
+// box defined by origin (upper left corner) + s (side length)
+fn is_pt_in_box(pt: Vec2, org_x: f32, org_y: f32, s: f32) -> bool {
+	return pt.x >= org_x && pt.x <= org_x + s && pt.y >= org_y && pt.y <= pt.y + s;
+}
+
+//`c` stands for "center"
+fn is_pt_in_box_c(pt: Vec2, cx: f32, cy: f32, s: f32) -> bool{
+	let org_x = cx - s/2.;
+	let org_y = cy - s/2.;
+	return is_pt_in_box(pt, org_x, org_y, s);
 }
