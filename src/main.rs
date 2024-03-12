@@ -90,6 +90,16 @@ async fn main() {
 		draw_hud(&player, screen_width()/2., 5.);
         draw_text(format!("FPS: {fps:0>3} P: {p}", fps=get_fps(), p=projectile_list.len()).as_str(), 0., 16., 32., GRAY);
         
+        //check to see if game over
+        if (player.health <= 0) {
+        	loop {
+        		draw_text("GAME OVER", screen_width()/2., screen_height()/2., 45., RED);
+        		
+        		
+        		next_frame().await
+        	}
+        }
+        
         next_frame().await
     }
 }
@@ -104,6 +114,10 @@ struct Player {
 }
 
 impl Player {
+	fn tick(&self) {
+		
+	}
+	
 	fn draw(&self, mousePos: Vec2) {
 		draw_circle(self.pos.x, self.pos.y, 20.0, BLUE);
 	// 	playerVec = DVec2 { x: playerPos.0, y: playerPos.1 };
