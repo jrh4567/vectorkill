@@ -1,5 +1,6 @@
 #![allow(non_snake_case)]
 use macroquad::prelude::*;
+use std::cmp;
 
 fn vc_conf() -> Conf {
 	Conf {
@@ -17,7 +18,19 @@ async fn main() {
 	let VIRTUAL_WIDTH = 1920.;
 	let VIRTUAL_HEIGHT = 1080.;
 	let playerVec = Vec2 { x: 40., y: 40. };
-	let mut player = Player { pos: playerVec, speed: 3.0, health: 30, max_health: 40, attack_cooldown: 0.3f64, last_attack: 0.0 };
+	
+	let mut player = Player { pos: playerVec, 
+							speed: 3.0, 
+							health: 30, 
+							max_health: 40, 
+							attack_cooldown: 0.3f64, 
+							last_attack: 0.0 };
+	
+	let mut basicEnemy = BasicEnemy { pos: Vec2 { x: 200., y: 200. },
+						vel: Vec2 { x:0.0,y:0.0 },
+						health: 20,
+						max_health: 20 };
+	
 	let mut projectile_list = Vec::new();
 	let mut mouse_pos: Vec2;
 	let mut curr_time: f64;
@@ -67,7 +80,8 @@ async fn main() {
 			player.attack(mouse_pos, 3.5, 1, curr_time, &mut projectile_list);
 		}
 		tick_all_projectiles(&mut projectile_list);
-		
+		basicEnemy.tick(player.pos);
+		basicEnemy.draw();
 		draw_circle(0.,0.,25.,YELLOW);
 		draw_rectangle_lines(0.,0.,screen_width(), screen_height(), 3., YELLOW);
 		
@@ -171,5 +185,30 @@ fn tick_all_projectiles(list: &mut Vec<Projectile>) {
 	for proj in list {
 		proj.tick();
 		proj.draw();
+	}
+}
+
+struct BasicEnemy {
+	pos: Vec2,
+	vel: Vec2,
+	health: i32,
+	max_health: i32,
+}
+
+impl BasicEnemy {
+	fn draw(&self) {
+		let s = cmp::min(self.health * 2, 20) as f32;
+		draw_rectangle_lines(self.pos.x - s/2.,
+							self.pos.y - s/2.,
+							s, 
+							s,
+							2., RED);
+	}
+	
+	fn tick(&mut self, target: Vec2) {
+		let speed = cmp::min(self.max_health/self.health, 2) as f32;
+		let norm = -(self.pos - target).normalize();
+		self.vel = Vec2 { x: norm.x * speed, y: norm.y * speed };
+		self.pos += self.vel;
 	}
 }
