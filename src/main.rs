@@ -17,9 +17,10 @@ async fn main() {
 	let VIRTUAL_WIDTH = 1920.;
 	let VIRTUAL_HEIGHT = 1080.;
 	let playerVec = Vec2 { x: 40., y: 40. };
-	let mut player = Player { pos: playerVec, speed: 3.0, health: 30, max_health: 40 };
+	let mut player = Player { pos: playerVec, speed: 3.0, health: 30, max_health: 40, attack_cooldown: 0.3f64, last_attack: 0.0 };
 	let mut projectile_list = Vec::new();
 	let mut mouse_pos: Vec2;
+	let mut curr_time: f64;
 	let mut cam = Camera2D {
 		target: playerVec,
 		zoom: Vec2 { x: (2./screen_width()), y: 2./screen_height() },
@@ -39,6 +40,8 @@ async fn main() {
 			let mv = Vec2 {x:mpos.0, y:mpos.1};
 			cam.screen_to_world(mv)
 		};
+		
+		curr_time = get_time();
 		
 		if is_key_down(KeyCode::W) {
 			player.pos.y -= player.speed
@@ -61,20 +64,19 @@ async fn main() {
 		player.draw(mouse_pos);
 		if is_mouse_button_down(MouseButton::Left) {
 			draw_attack(player.pos, mouse_pos);
-			player.attack(mouse_pos, 0.5, 1, &mut projectile_list);
+			player.attack(mouse_pos, 3.5, 1, curr_time, &mut projectile_list);
 		}
 		tick_all_projectiles(&mut projectile_list);
 		
-// 		set_camera(&Camera2D::default());
 		draw_circle(0.,0.,25.,YELLOW);
 		draw_rectangle_lines(0.,0.,screen_width(), screen_height(), 3., YELLOW);
-		let cam_mouse = mouse_pos;
-		set_default_camera();
+		
 		//draw HUD to screen space
+		set_default_camera();
 		draw_circle(0.,0.,25.,RED);
 		draw_hud(&player, screen_width()/2., 5.);
         draw_text(format!("FPS: {fps:0>3} P: {p}", fps=get_fps(), p=projectile_list.len()).as_str(), 0., 16., 32., GRAY);
-		draw_text(format!("cam: {},{} screen: {},{}", cam_mouse.x, cam_mouse.y, mouse_position().0, mouse_position().1).as_str(), 0., 32., 32., GRAY);
+        
         next_frame().await
     }
 }
@@ -83,7 +85,9 @@ struct Player {
 	pos: Vec2,
 	speed: f32,
 	max_health: i32,
-	health: i32
+	health: i32,
+	attack_cooldown: f64,
+	last_attack: f64
 }
 
 impl Player {
@@ -98,10 +102,14 @@ impl Player {
 		draw_circle(tx, ty, 5.0, RED)
 	}
 	
-	fn attack(&self, target: Vec2, speed: f32, damage: i32, projList: &mut Vec<Projectile>) {
+	fn attack(&mut self, target: Vec2, speed: f32, damage: i32, time: f64, projList: &mut Vec<Projectile>) {
+		if time < self.last_attack + self.attack_cooldown {
+			return;
+		}
 		let norm = -(self.pos - target).normalize();
 		let vel = Vec2 { x: norm.x * speed, y: norm.y * speed };
-		projList.push(Projectile { pos: self.pos, vel: vel, size: 3., damage: 3 } )
+		projList.push(Projectile { pos: self.pos, vel: vel, size: 3., damage: 3 } );
+		self.last_attack = time;
 	}
 
 }
@@ -121,8 +129,8 @@ fn draw_hud(player: &Player, x: f32, y: f32) {
 	let mult = 5;
 	let max = (player.max_health * mult) as f32;
 	let actual = (player.health * mult) as f32;
-	draw_rectangle(x - max / 2., y, max as f32, 20., GRAY);
-	draw_rectangle(x - max / 2., y, actual as f32, 20., RED);
+	draw_rectangle(x - max / 2., y, max, 20., GRAY);
+	draw_rectangle(x - max / 2., y, actual, 20., RED);
 }
 
 struct Projectile {
