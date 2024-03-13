@@ -88,7 +88,7 @@ async fn main() {
 		set_default_camera();
 		draw_circle(0.,0.,25.,RED);
 		draw_hud(&player, screen_width()/2., 5.);
-        draw_text(format!("FPS: {fps:0>3} P: {p}", fps=get_fps(), p=projectile_list.len()).as_str(), 0., 16., 32., GRAY);
+        draw_text(format!("FPS: {fps:0>3} P: {p},{py}", fps=get_fps(), p=player.pos.x,py=player.pos.y).as_str(), 0., 16., 32., GRAY);
         
         //check to see if game over
         if (player.health <= 0) {
@@ -129,9 +129,12 @@ impl Player {
 		if is_key_down(KeyCode::A) {
 			player_vel.x -= self.speed;
 		}
-		player_vel = player_vel.normalize();
-		player_vel *= self.speed;
-		self.pos += player_vel;
+		// if this check isn't here, pos gets set to NaN, NaN
+		if player_vel != (Vec2 {x:0.0,y:0.0}) {
+			player_vel = player_vel.normalize();
+			player_vel *= self.speed;
+			self.pos += player_vel;		
+		}
 		
 	}
 	
