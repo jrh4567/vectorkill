@@ -1,6 +1,7 @@
 #![allow(non_snake_case)]
 use macroquad::prelude::*;
 use std::cmp;
+use std::f32::consts::FRAC_PI_4;
 
 fn vc_conf() -> Conf {
 	Conf {
@@ -28,6 +29,12 @@ async fn main() {
 						vel: Vec2 { x:0.0,y:0.0 },
 						health: 40,
 						max_health: 40 };
+	
+	let mut spawner = Spawner { pos: Vec2::new(400., 400.),
+								cooldown: 5f64,
+								last_spawn: 0f64,
+								health: 80,
+								max_health: 80 };
 	
 	let mut projectile_list = Vec::new();
 	let mut enemy_list = Vec::new();
@@ -81,7 +88,8 @@ async fn main() {
 		}
 		tick_all_projectiles(&mut projectile_list);
 		tick_all_enemies(&mut player, &mut enemy_list, &mut projectile_list);
-		draw_circle(0.,0.,25.,YELLOW);
+		spawner.tick(curr_time);
+// 		draw_circle(0.,0.,25.,YELLOW);
 		draw_rectangle_lines(0.,0.,screen_width(), screen_height(), 3., YELLOW);
 		
 		//draw HUD to screen space
@@ -315,7 +323,7 @@ fn is_pt_in_box_c(pt: Vec2, cx: f32, cy: f32, s: f32) -> bool{
 	return is_pt_in_box(pt, org_x, org_y, s);
 }
 
-struct spawner {
+struct Spawner {
 	pos: Vec2,
 	cooldown: f64,
 	last_spawn: f64,
@@ -324,15 +332,28 @@ struct spawner {
 }
 
 //Spawner is a red square, but animates by rotating 90 at cooldown/2 and again at cooldown
-impl spawner {
-	fn tick(&mut self) {
+impl Spawner {
+	fn tick(&mut self, time: f64) {
+		//handle collisions
 		
+		
+		// handle spawns + animation
+		let cd_time = time-self.last_spawn;
+		if cd_time > self.cooldown {
+			self.draw(0.);
+// 			self.spawn();
+			self.last_spawn = time;
+		} else if cd_time >= self.cooldown/2. {
+			self.draw(FRAC_PI_4);
+		} else {
+			self.draw(0.);
+		}
 		
 	}
 	
 	fn draw(&self, rot: f32) {
 		let s = 40.;
-		let params = DrawRectangleParams { offset: Vec2::new(0.0,0.0),
+		let params = DrawRectangleParams { offset: Vec2::new(0.5,0.5),
 										   rotation: rot,
 										   color: RED };
 		draw_rectangle_ex(self.pos.x - s/2.,
