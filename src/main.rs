@@ -314,3 +314,13 @@ fn is_pt_in_box_c(pt: Vec2, cx: f32, cy: f32, s: f32) -> bool{
 	let org_y = cy - s/2.;
 	return is_pt_in_box(pt, org_x, org_y, s);
 }
+
+struct spawner {
+	pos: Vec2,
+	cooldown: f64,
+	last_spawn: f64,
+	health: i32,
+	max_health: i32
+}
+
+//Spawner is a red square, but animates by rotating 90 at cooldown/2 and again at cooldown
