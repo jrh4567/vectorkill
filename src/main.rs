@@ -324,3 +324,24 @@ struct spawner {
 }
 
 //Spawner is a red square, but animates by rotating 90 at cooldown/2 and again at cooldown
+impl spawner {
+	fn tick(&mut self) {
+		
+		
+	}
+	
+	fn draw(&self, rot: f32) {
+		let s = 40.;
+		let params = DrawRectangleParams { offset: Vec2::new(0.0,0.0),
+										   rotation: rot,
+										   color: RED };
+		draw_rectangle_ex(self.pos.x - s/2.,
+							self.pos.y - s/2.,
+							s, 
+							s,
+							params);
+// 			draw_text(format!("{}",self.health).as_str(), self.pos.x - s/2., self.pos.y + s/4., 17., RED);
+	}
+
+
+}
