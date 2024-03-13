@@ -88,13 +88,12 @@ async fn main() {
 		set_default_camera();
 		draw_circle(0.,0.,25.,RED);
 		draw_hud(&player, screen_width()/2., 5.);
-        draw_text(format!("FPS: {fps:0>3} P: {p},{py}", fps=get_fps(), p=player.pos.x,py=player.pos.y).as_str(), 0., 16., 32., GRAY);
+        draw_text(format!("FPS: {fps:0>3} P: {p}", fps=get_fps(), p=projectile_list.len()).as_str(), 0., 16., 32., GRAY);
         
         //check to see if game over
         if (player.health <= 0) {
         	loop {
         		draw_text("GAME OVER", screen_width()/2., screen_height()/2., 45., RED);
-        		
         		
         		next_frame().await
         	}
@@ -269,7 +268,7 @@ impl BasicEnemy {
 	fn is_player_colliding(&mut self, player: &mut Player) -> bool {
 		let sp = self.pos;
 		let pp = player.pos;
-		let pr = 10.; //player radius
+		let pr = 20.; //player radius
 		let s = cmp::max(self.health * 2, 20) as f32;
 		let pt_arr: [Vec2; 4] = [ Vec2 {x:pp.x+pr,y:pp.y},
 								Vec2 {x:pp.x-pr,y:pp.y},
@@ -304,6 +303,8 @@ fn tick_all_enemies(player: &mut Player, enemy_list: &mut Vec<BasicEnemy>, proj_
 
 // box defined by origin (upper left corner) + s (side length)
 fn is_pt_in_box(pt: Vec2, org_x: f32, org_y: f32, s: f32) -> bool {
+// 	draw_circle(pt.x, pt.y, 3., GREEN);
+// 	draw_rectangle_lines(org_x, org_y, s, s, 1., GREEN);
 	return pt.x >= org_x && pt.x <= org_x + s && pt.y >= org_y && pt.y <= pt.y + s;
 }
 
@@ -311,5 +312,5 @@ fn is_pt_in_box(pt: Vec2, org_x: f32, org_y: f32, s: f32) -> bool {
 fn is_pt_in_box_c(pt: Vec2, cx: f32, cy: f32, s: f32) -> bool{
 	let org_x = cx - s/2.;
 	let org_y = cy - s/2.;
-	return is_pt_in_box(pt, org_x, org_y, s/2.);
+	return is_pt_in_box(pt, org_x, org_y, s);
 }
