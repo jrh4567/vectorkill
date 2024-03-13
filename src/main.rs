@@ -56,19 +56,19 @@ async fn main() {
 		
 		curr_time = get_time();
 		
-		if is_key_down(KeyCode::W) {
-			player.pos.y -= player.speed
-		}
-		if is_key_down(KeyCode::S) {
-			player.pos.y += player.speed
-		}
-		if is_key_down(KeyCode::D) {
-			player.pos.x += player.speed
-		}
-		if is_key_down(KeyCode::A) {
-			player.pos.x -= player.speed
-		}
-		
+		// if is_key_down(KeyCode::W) {
+// 			player.pos.y -= player.speed
+// 		}
+// 		if is_key_down(KeyCode::S) {
+// 			player.pos.y += player.speed
+// 		}
+// 		if is_key_down(KeyCode::D) {
+// 			player.pos.x += player.speed
+// 		}
+// 		if is_key_down(KeyCode::A) {
+// 			player.pos.x -= player.speed
+// 		}
+		player.tick();
 		
 		
 //         draw_line(40.0, 40.0, 100.0, 200.0, 15.0, BLUE);
@@ -114,7 +114,24 @@ struct Player {
 }
 
 impl Player {
-	fn tick(&self) {
+	fn tick(&mut self) {
+		let mut player_vel = Vec2 {x:0.0,y:0.0};
+		
+		if is_key_down(KeyCode::W) {
+			player_vel.y -= self.speed;
+		}
+		if is_key_down(KeyCode::S) {
+			player_vel.y += self.speed;
+		}
+		if is_key_down(KeyCode::D) {
+			player_vel.x += self.speed;
+		}
+		if is_key_down(KeyCode::A) {
+			player_vel.x -= self.speed;
+		}
+		player_vel = player_vel.normalize();
+		player_vel *= self.speed;
+		self.pos += player_vel;
 		
 	}
 	
