@@ -291,5 +291,5 @@ fn is_pt_in_box(pt: Vec2, org_x: f32, org_y: f32, s: f32) -> bool {
 fn is_pt_in_box_c(pt: Vec2, cx: f32, cy: f32, s: f32) -> bool{
 	let org_x = cx - s/2.;
 	let org_y = cy - s/2.;
-	return is_pt_in_box(pt, org_x, org_y, s);
+	return is_pt_in_box(pt, org_x, org_y, s/2.);
 }
