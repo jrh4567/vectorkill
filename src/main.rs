@@ -39,6 +39,8 @@ async fn main() {
 	let mut projectile_list = Vec::new();
 	let mut enemy_list = Vec::new();
 	enemy_list.push(basicEnemy);
+	let mut spawner_list = Vec::new();
+	spawner_list.push(spawner);
 	let mut mouse_pos: Vec2;
 	let mut curr_time: f64;
 	let mut cam = Camera2D {
@@ -88,7 +90,7 @@ async fn main() {
 		}
 		tick_all_projectiles(&mut projectile_list);
 		tick_all_enemies(&mut player, &mut enemy_list, &mut projectile_list);
-		spawner.tick(curr_time);
+		tick_all_spawners(curr_time, &mut player, &mut enemy_list, &mut spawner_list, &mut projectile_list);
 // 		draw_circle(0.,0.,25.,YELLOW);
 		draw_rectangle_lines(0.,0.,screen_width(), screen_height(), 3., YELLOW);
 		
@@ -263,10 +265,8 @@ impl BasicEnemy {
 	fn is_proj_colliding(&mut self, proj: &Projectile) -> bool {
 		// for every point along the outside of the proj, is it within the area of self?
 		// for projetiles, can simplify to just be the center point bc they're so small
-		let sp = self.pos;
-		let pp = proj.pos;
-		let ss = cmp::max(self.health * 2, 20) as f32;
-		let result = pp.x >= sp.x - ss/2. && pp.x <= sp.x + ss/2. && pp.y >= sp.y - ss/2. && pp.y <= sp.y + ss/2.;
+		let s = cmp::max(self.health * 2, 20) as f32;
+		let result = is_pt_in_box_c(proj.pos, self.pos.x, self.pos.y, s);
 		if result {
 			self.health -= proj.damage;
 		}
@@ -313,7 +313,7 @@ fn tick_all_enemies(player: &mut Player, enemy_list: &mut Vec<BasicEnemy>, proj_
 fn is_pt_in_box(pt: Vec2, org_x: f32, org_y: f32, s: f32) -> bool {
 // 	draw_circle(pt.x, pt.y, 3., GREEN);
 // 	draw_rectangle_lines(org_x, org_y, s, s, 1., GREEN);
-	return pt.x >= org_x && pt.x <= org_x + s && pt.y >= org_y && pt.y <= pt.y + s;
+	return pt.x >= org_x && pt.x <= org_x + s && pt.y >= org_y && pt.y <= org_y + s;
 }
 
 //`c` stands for "center"
@@ -333,22 +333,18 @@ struct Spawner {
 
 //Spawner is a red square, but animates by rotating 90 at cooldown/2 and again at cooldown
 impl Spawner {
-	fn tick(&mut self, time: f64) {
-		//handle collisions
-		
-		
+	fn tick(&mut self, time: f64, enemy_list: &mut Vec<BasicEnemy>) {
 		// handle spawns + animation
 		let cd_time = time-self.last_spawn;
 		if cd_time > self.cooldown {
 			self.draw(0.);
-// 			self.spawn();
+			self.spawn(enemy_list);
 			self.last_spawn = time;
 		} else if cd_time >= self.cooldown/2. {
 			self.draw(FRAC_PI_4);
 		} else {
 			self.draw(0.);
 		}
-		
 	}
 	
 	fn draw(&self, rot: f32) {
@@ -361,8 +357,60 @@ impl Spawner {
 							s, 
 							s,
 							params);
-// 			draw_text(format!("{}",self.health).as_str(), self.pos.x - s/2., self.pos.y + s/4., 17., RED);
+// 		draw_rectangle_lines(self.pos.x - s/2., self.pos.y - s/2., s, s, 3., GREEN);
+		draw_text(format!("{}",self.health).as_str(), self.pos.x - s/2., self.pos.y + s/4., 17., RED);
+	}
+	
+	fn spawn(&self, enemy_list: &mut Vec<BasicEnemy>) {
+		enemy_list.push( BasicEnemy {pos: self.pos-40., vel: Vec2::new(0.,0.), health: 20, max_health: 20});
 	}
 
+	fn handle_projectile_collision(&mut self, proj_list: &mut Vec<Projectile>) {
+		proj_list.retain(|proj| {
+			! self.is_proj_colliding(proj)
+		});
+	}
+	
+	fn is_proj_colliding(&mut self, proj: &Projectile) -> bool{
+		let s = 40.;
+		let result = is_pt_in_box(proj.pos, self.pos.x-s, self.pos.y-s, 40.);
+		if result {
+			self.health -= proj.damage;
+		}
+		return result;
+	}
+	
+	fn is_player_colliding(&mut self, player: &mut Player) -> bool {
+		let sp = self.pos;
+		let pp = player.pos;
+		let pr = 20.; //player radius
+		let s = 40.;
+		let pt_arr: [Vec2; 4] = [ Vec2 {x:pp.x+pr,y:pp.y},
+								Vec2 {x:pp.x-pr,y:pp.y},
+								Vec2 {x:pp.x,y:pp.y+pr},
+								Vec2 {x:pp.x,y:pp.y-pr}];
+		for pt in pt_arr {
+			if is_pt_in_box(pt, self.pos.x-s, self.pos.y-s, s) {
+				player.health -= self.health;
+				self.health = 0;
+				return true;
+			}
+		}
+		return false;
+	}
+}
 
+fn tick_all_spawners(time: f64, player: &mut Player, enemy_list: &mut Vec<BasicEnemy>, spanwer_list: &mut Vec<Spawner>, proj_list: &mut Vec<Projectile>) {
+	for e in &mut *spanwer_list {
+		e.handle_projectile_collision(proj_list);
+		e.is_player_colliding(player);
+	}
+	
+	spanwer_list.retain(|e| {
+		e.health > 0
+	});
+	
+	for e in spanwer_list {
+		e.tick(time, enemy_list);
+	}
 }
