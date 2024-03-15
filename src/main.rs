@@ -22,7 +22,7 @@ async fn main() {
 							speed: 3.0, 
 							health: 40, 
 							max_health: 40, 
-							attack_cooldown: 0.15f64, 
+							attack_cooldown: 0.27f64, 
 							last_attack: 0.0 };
 	
 	let mut basicEnemy = BasicEnemy { pos: Vec2 { x: 500., y: 500. },
@@ -65,18 +65,6 @@ async fn main() {
 		
 		curr_time = get_time();
 		
-		// if is_key_down(KeyCode::W) {
-// 			player.pos.y -= player.speed
-// 		}
-// 		if is_key_down(KeyCode::S) {
-// 			player.pos.y += player.speed
-// 		}
-// 		if is_key_down(KeyCode::D) {
-// 			player.pos.x += player.speed
-// 		}
-// 		if is_key_down(KeyCode::A) {
-// 			player.pos.x -= player.speed
-// 		}
 		player.tick();
 		
 		
@@ -86,7 +74,7 @@ async fn main() {
 		player.draw(mouse_pos);
 		if is_mouse_button_down(MouseButton::Left) {
 // 			draw_attack(player.pos, mouse_pos);
-			player.attack(mouse_pos, 3.5, 3, curr_time, &mut projectile_list);
+			player.attack(mouse_pos, 7., 5, curr_time, &mut projectile_list);
 		}
 		tick_all_projectiles(&mut projectile_list);
 		tick_all_enemies(&mut player, &mut enemy_list, &mut projectile_list);
@@ -164,7 +152,7 @@ impl Player {
 		}
 		let norm = -(self.pos - target).normalize();
 		let vel = Vec2 { x: norm.x * speed, y: norm.y * speed };
-		projList.push(Projectile { pos: self.pos, vel: vel, size: 3., damage: damage } );
+		projList.push(Projectile { pos: self.pos, vel: vel, size: 5., damage: damage } );
 		self.last_attack = time;
 	}
 
