@@ -402,3 +402,65 @@ fn tick_all_spawners(time: f64, player: &mut Player, enemy_list: &mut Vec<BasicE
 		e.tick(time, enemy_list);
 	}
 }
+
+struct EntityData {
+	pos: Vec2,
+	vel: Vec2,
+	health: i32,
+	max_health: i32
+}
+
+impl EntityData {
+	fn new(pos: Vec2, health: i32) -> EntityData {
+		return EntityData {pos: Vec2, vel: Vec2::new(0.,0.), health: health, max_health: health};
+	}
+}
+
+struct AttackData {
+	last_attack: f64,
+	cooldown: f64,
+	damage: i32,
+}
+
+enum Hitbox {
+	Rectangle {orig: Vec2, size: f32},
+	Circle {orig: Vec2, radius: f32}
+}
+
+impl Hitbox {
+	fn draw(&self) {
+		//TODO: add param for thickness, if 0, do draw_shape instead of draw_shape_lines
+		match *self {
+			Rectangle => draw_rectangle_lines(self.orig.x, self.orig.y, self.orig.x + self.size, self.orig.y + self.size, 3., RED);
+			Circle => draw_circle_lines(self.orig.x, self.orig.y, self.radius, 3., RED);
+		}
+	}
+}
+
+struct BasicEnemy {
+	entity_data: EntityData,
+	hitbox: Hitbox
+}
+
+trait Entity {
+	fn new(pos: Vec2) -> Self;
+	
+	fn move(&mut self) {
+		self.entity_data.pos += self.entity_data.vel;
+	}
+	
+// 	fn draw(&self) {
+// 		//TODO: move Hitbox to EntityData, then implement this
+// 		self.entity_data.hitbox.draw();
+// 	}
+}
+
+impl Entity for BasicEnemy {
+	fn new(pos: Vec2) -> BasicEnemy {
+		return BasicEnemy {
+			entity_data: EntityData::new(pos, 30),
+			hitbox: Rectangle {orig: pos, size: 30.}
+		};
+	}
+}
+
