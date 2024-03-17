@@ -466,13 +466,6 @@ trait Entity {
 }
 
 impl Entity for StandardEnemy {
-	fn new(pos: Vec2) -> StandardEnemy {
-		return StandardEnemy {
-			entity_data: EntityData::new(pos, 30),
-			hitbox: Hitbox {hitbox_type: HitboxType::Rectangle, orig: pos, size: 30., thickness: 3.}
-		};
-	}
-	
 	fn tick(&mut self) {
 		self.entity_data.pos += self.entity_data.vel;
 		self.hitbox.draw();
