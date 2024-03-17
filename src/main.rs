@@ -452,22 +452,30 @@ struct StandardEnemy {
 	hitbox: Hitbox
 }
 
+impl StandardEnemy {
+	fn new(pos: Vec2) -> StandardEnemy {
+		return StandardEnemy {
+			entity_data: EntityData::new(pos, 30),
+			hitbox: Hitbox {hitbox_type: HitboxType::Rectangle, orig: pos, size: 30., thickness: 3.}
+		};
+	}
+}
+
 trait Entity {
-// 	fn new(pos: Vec2) -> Self;
-	
-	fn r#move(&mut self);
+	fn tick(&mut self);
 }
 
 impl Entity for StandardEnemy {
-// 	fn new(pos: Vec2) -> StandardEnemy {
-// 		return StandardEnemy {
-// 			entity_data: EntityData::new(pos, 30),
-// 			hitbox: Hitbox {hitbox_type: HitboxType::Rectangle, orig: pos, size: 30., thickness: 3.}
-// 		};
-// 	}
+	fn new(pos: Vec2) -> StandardEnemy {
+		return StandardEnemy {
+			entity_data: EntityData::new(pos, 30),
+			hitbox: Hitbox {hitbox_type: HitboxType::Rectangle, orig: pos, size: 30., thickness: 3.}
+		};
+	}
 	
-	fn r#move(&mut self) {
+	fn tick(&mut self) {
 		self.entity_data.pos += self.entity_data.vel;
+		self.hitbox.draw();
 	}
 }
 
