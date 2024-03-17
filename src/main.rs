@@ -50,6 +50,7 @@ async fn main() {
 	};
 // 	cam.target(playerVec);
 	
+	let mut entity_list: Vec<Box<dyn Entity>>;
 	
     loop {
     	cam.target = player.pos;
@@ -412,7 +413,7 @@ struct EntityData {
 
 impl EntityData {
 	fn new(pos: Vec2, health: i32) -> EntityData {
-		return EntityData {pos: Vec2, vel: Vec2::new(0.,0.), health: health, max_health: health};
+		return EntityData {pos: pos, vel: Vec2::new(0.,0.), health: health, max_health: health};
 	}
 }
 
@@ -422,45 +423,51 @@ struct AttackData {
 	damage: i32,
 }
 
-enum Hitbox {
-	Rectangle {orig: Vec2, size: f32},
-	Circle {orig: Vec2, radius: f32}
+// struct Rectangle {orig: Vec2, size: f32}
+// struct Circle {orig: Vec2, radius: f32}
+enum HitboxType {
+	Rectangle, 
+	Circle
+}
+
+struct Hitbox {
+	hitbox_type: HitboxType,
+	orig: Vec2,
+	size: f32,
+	thickness: f32
 }
 
 impl Hitbox {
 	fn draw(&self) {
 		//TODO: add param for thickness, if 0, do draw_shape instead of draw_shape_lines
-		match *self {
-			Rectangle => draw_rectangle_lines(self.orig.x, self.orig.y, self.orig.x + self.size, self.orig.y + self.size, 3., RED);
-			Circle => draw_circle_lines(self.orig.x, self.orig.y, self.radius, 3., RED);
+		match self.hitbox_type {
+			HitboxType::Rectangle => draw_rectangle_lines(self.orig.x, self.orig.y, self.orig.x + self.size, self.orig.y + self.size, 3., RED),
+			HitboxType::Circle => draw_circle_lines(self.orig.x, self.orig.y, self.size, 3., RED)
 		}
 	}
 }
 
-struct BasicEnemy {
+struct StandardEnemy {
 	entity_data: EntityData,
 	hitbox: Hitbox
 }
 
 trait Entity {
-	fn new(pos: Vec2) -> Self;
+// 	fn new(pos: Vec2) -> Self;
 	
-	fn move(&mut self) {
-		self.entity_data.pos += self.entity_data.vel;
-	}
-	
-// 	fn draw(&self) {
-// 		//TODO: move Hitbox to EntityData, then implement this
-// 		self.entity_data.hitbox.draw();
-// 	}
+	fn r#move(&mut self);
 }
 
-impl Entity for BasicEnemy {
-	fn new(pos: Vec2) -> BasicEnemy {
-		return BasicEnemy {
-			entity_data: EntityData::new(pos, 30),
-			hitbox: Rectangle {orig: pos, size: 30.}
-		};
+impl Entity for StandardEnemy {
+// 	fn new(pos: Vec2) -> StandardEnemy {
+// 		return StandardEnemy {
+// 			entity_data: EntityData::new(pos, 30),
+// 			hitbox: Hitbox {hitbox_type: HitboxType::Rectangle, orig: pos, size: 30., thickness: 3.}
+// 		};
+// 	}
+	
+	fn r#move(&mut self) {
+		self.entity_data.pos += self.entity_data.vel;
 	}
 }
 
