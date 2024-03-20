@@ -50,7 +50,23 @@ async fn main() {
 	};
 // 	cam.target(playerVec);
 	
-	let mut entity_list: Vec<Box<dyn Entity>>;
+// 	let mut entity_list: Vec<&mut Box<&dyn Entity>> = vec![];
+// 	let mut std1 = StandardEnemy::new(Vec2::new(500., 500.));
+	let mut std1 = StandardEnemy { 
+		entity_data: EntityData { pos: Vec2::new(500., 500.),
+								vel: Vec2::new(0., 0.),
+								health: 40,
+								max_health: 40 },
+		hitbox: Hitbox { hitbox_type: HitboxType::Rectangle,
+						orig: Vec2::new(500., 500.),
+						size: 40.,
+						thickness: 3.}
+	};
+// 	let mut ebox = Box::new(std1);
+// 	entity_list.push(&mut ebox);
+	
+	let mut game: Game = Game {entities: vec![] };
+	game.add_entity(std1);
 	
     loop {
     	cam.target = player.pos;
@@ -80,12 +96,15 @@ async fn main() {
 		tick_all_projectiles(&mut projectile_list);
 		tick_all_enemies(&mut player, &mut enemy_list, &mut projectile_list);
 		tick_all_spawners(curr_time, &mut player, &mut enemy_list, &mut spawner_list, &mut projectile_list);
-// 		draw_circle(0.,0.,25.,YELLOW);
+
+// 		tick_all_entities(&mut entity_list);
+		game.tick_all();
+		
 		draw_rectangle_lines(0.,0.,screen_width(), screen_height(), 3., YELLOW);
 		
 		//draw HUD to screen space
 		set_default_camera();
-		draw_circle(0.,0.,25.,RED);
+// 		draw_circle(0.,0.,25.,RED);
 		draw_hud(&player, screen_width()/2., 5.);
         draw_text(format!("FPS: {fps:0>3} P: {p}", fps=get_fps(), p=projectile_list.len()).as_str(), 0., 16., 32., GRAY);
         
@@ -404,6 +423,23 @@ fn tick_all_spawners(time: f64, player: &mut Player, enemy_list: &mut Vec<BasicE
 	}
 }
 
+
+struct Game {
+	entities: Vec<Box<dyn Entity>>
+}
+
+impl Game {
+	fn tick_all(&mut self) {
+		for e in self.entities.iter_mut() {
+			e.tick();
+		}
+	}
+	
+	fn add_entity(&mut self, e: impl Entity + 'static) {
+		self.entities.push(Box::new(e));
+	}
+}
+
 struct EntityData {
 	pos: Vec2,
 	vel: Vec2,
@@ -441,8 +477,8 @@ impl Hitbox {
 	fn draw(&self) {
 		//TODO: add param for thickness, if 0, do draw_shape instead of draw_shape_lines
 		match self.hitbox_type {
-			HitboxType::Rectangle => draw_rectangle_lines(self.orig.x, self.orig.y, self.orig.x + self.size, self.orig.y + self.size, 3., RED),
-			HitboxType::Circle => draw_circle_lines(self.orig.x, self.orig.y, self.size, 3., RED)
+			HitboxType::Rectangle => draw_rectangle_lines(self.orig.x - self.size/2., self.orig.y - self.size/2., self.size, self.size, self.thickness, RED),
+			HitboxType::Circle => draw_circle_lines(self.orig.x, self.orig.y, self.size, self.thickness, RED)
 		}
 	}
 }
@@ -468,7 +504,14 @@ trait Entity {
 impl Entity for StandardEnemy {
 	fn tick(&mut self) {
 		self.entity_data.pos += self.entity_data.vel;
+		self.hitbox.size = cmp::max(self.entity_data.health * 2, 20) as f32;
 		self.hitbox.draw();
+		draw_text(format!("{}",self.entity_data.health).as_str(), self.entity_data.pos.x - self.hitbox.size/2., self.entity_data.pos.y + self.hitbox.size/4., 17., RED);
 	}
 }
 
+// fn tick_all_entities(entity_list: &mut Vec<&mut Box<&dyn Entity>>) {
+// 	for e in entity_list.iter_mut() {
+// 		e.tick();
+// 	}
+// }
