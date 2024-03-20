@@ -2,6 +2,7 @@
 use macroquad::prelude::*;
 use std::cmp;
 use std::f32::consts::FRAC_PI_4;
+use std::f32::consts::PI;
 
 fn vc_conf() -> Conf {
 	Conf {
@@ -325,7 +326,7 @@ fn is_pt_in_box(pt: Vec2, org_x: f32, org_y: f32, s: f32) -> bool {
 }
 
 //`c` stands for "center"
-fn is_pt_in_box_c(pt: Vec2, cx: f32, cy: f32, s: f32) -> bool{
+fn is_pt_in_box_c(pt: Vec2, cx: f32, cy: f32, s: f32) -> bool {
 	let org_x = cx - s/2.;
 	let org_y = cy - s/2.;
 	return is_pt_in_box(pt, org_x, org_y, s);
@@ -423,6 +424,18 @@ fn tick_all_spawners(time: f64, player: &mut Player, enemy_list: &mut Vec<BasicE
 	}
 }
 
+// is_colliding between a circle and a rectangle
+fn is_colliding_cr(circle: Hitbox, rect: Hitbox) -> bool {
+	const circle_n: i32 = 8;
+	let circle_pts: [Vec2; circle_n as usize]; // = [Vec2::new(0.,0.); 8];
+	let rad_interval = (2. * PI) / circle_n as f32;
+	let mut pt: Vec2;
+	for i in 0..circle_n {
+		pt = polar_to_cartesian(circle.size, rad_interval + i as f32) + circle.orig;
+		if is_pt_in_box_c(pt, rect.orig.x, rect.orig.y, rect.size) { return true; }
+	}
+	return false;
+}
 
 struct Game {
 	entities: Vec<Box<dyn Entity>>
