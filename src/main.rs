@@ -25,23 +25,8 @@ async fn main() {
 							max_health: 40, 
 							attack_cooldown: 0.27f64, 
 							last_attack: 0.0 };
-	
-	let basicEnemy = BasicEnemy { pos: Vec2 { x: 500., y: 500. },
-						vel: Vec2 { x:0.0,y:0.0 },
-						health: 40,
-						max_health: 40 };
-	
-	let spawner = Spawner { pos: Vec2::new(400., 400.),
-								cooldown: 5f64,
-								last_spawn: 0f64,
-								health: 80,
-								max_health: 80 };
-	
-	let mut projectile_list = Vec::new();
-	let mut enemy_list = Vec::new();
-	enemy_list.push(basicEnemy);
-	let mut spawner_list = Vec::new();
-	spawner_list.push(spawner);
+
+	let mut projectile_list: Vec<Projectile> = Vec::new();
 	let mut mouse_pos: Vec2;
 	let mut curr_time: f64;
 	let mut cam = Camera2D {
@@ -52,17 +37,17 @@ async fn main() {
 // 	cam.target(playerVec);
 	
 // 	let mut entity_list: Vec<&mut Box<&dyn Entity>> = vec![];
-// 	let mut std1 = StandardEnemy::new(Vec2::new(500., 500.));
-	let std1 = StandardEnemy { 
-		entity_data: EntityData { pos: Vec2::new(500., 500.),
-								vel: Vec2::new(0., 0.),
-								health: 40,
-								max_health: 40 },
-		hitbox: Hitbox { hitbox_type: HitboxType::Rectangle,
-						orig: Vec2::new(500., 500.),
-						size: 40.,
-						thickness: 3.}
-	};
+	let mut std1 = StandardEnemy::new(Vec2::new(500., 500.));
+// 	let std1 = StandardEnemy { 
+// 		entity_data: EntityData { pos: Vec2::new(500., 500.),
+// 								vel: Vec2::new(0., 0.),
+// 								health: 40,
+// 								max_health: 40 },
+// 		hitbox: Hitbox { hitbox_type: HitboxType::Rectangle,
+// 						orig: Vec2::new(500., 500.),
+// 						size: 40.,
+// 						thickness: 3.}
+// 	};
 // 	let mut ebox = Box::new(std1);
 // 	entity_list.push(&mut ebox);
 	
@@ -95,9 +80,6 @@ async fn main() {
 			player.attack(mouse_pos, 7., 5, curr_time, &mut projectile_list);
 		}
 		tick_all_projectiles(&mut projectile_list);
-		tick_all_enemies(&mut player, &mut enemy_list, &mut projectile_list);
-		tick_all_spawners(curr_time, &mut player, &mut enemy_list, &mut spawner_list, &mut projectile_list);
-
 // 		tick_all_entities(&mut entity_list);
 		game.tick_all();
 		
@@ -239,85 +221,6 @@ fn tick_all_projectiles(list: &mut Vec<Projectile>) {
 	}
 }
 
-struct BasicEnemy {
-	pos: Vec2,
-	vel: Vec2,
-	health: i32,
-	max_health: i32,
-}
-
-impl BasicEnemy {
-	fn draw(&self) {
-		let s = cmp::max(self.health * 2, 20) as f32;
-		draw_rectangle_lines(self.pos.x - s/2.,
-							self.pos.y - s/2.,
-							s, 
-							s,
-							2., RED);
-		draw_text(format!("{}",self.health).as_str(), self.pos.x - s/2., self.pos.y + s/4., 17., RED);
-	}
-	
-	fn tick(&mut self, target: Vec2) {
-		// move enemy
-		let speed = cmp::min(self.max_health/self.health, 2) as f32;
-		let norm = -(self.pos - target).normalize();
-		self.vel = Vec2 { x: norm.x * speed, y: norm.y * speed };
-		self.pos += self.vel;
-	}
-	
-	fn handle_projectile_collision(&mut self, proj_list: &mut Vec<Projectile>) {
-		proj_list.retain(|proj| {
-			! self.is_proj_colliding(proj)
-		});
-	}
-	
-	fn is_proj_colliding(&mut self, proj: &Projectile) -> bool {
-		// for every point along the outside of the proj, is it within the area of self?
-		// for projetiles, can simplify to just be the center point bc they're so small
-		let s = cmp::max(self.health * 2, 20) as f32;
-		let result = is_pt_in_box_c(proj.pos, self.pos.x, self.pos.y, s);
-		if result {
-			self.health -= proj.damage;
-		}
-		return result;
-	}
-	
-	fn is_player_colliding(&mut self, player: &mut Player) -> bool {
-		let _sp = self.pos;
-		let pp = player.pos;
-		let pr = 20.; //player radius
-		let s = cmp::max(self.health * 2, 20) as f32;
-		let pt_arr: [Vec2; 4] = [ Vec2 {x:pp.x+pr,y:pp.y},
-								Vec2 {x:pp.x-pr,y:pp.y},
-								Vec2 {x:pp.x,y:pp.y+pr},
-								Vec2 {x:pp.x,y:pp.y-pr}];
-		for pt in pt_arr {
-			if is_pt_in_box_c(pt, self.pos.x, self.pos.y, s) {
-				player.health -= self.health;
-				self.health = 0;
-				return true;
-			}
-		}
-		return false;
-	}
-}
-
-fn tick_all_enemies(player: &mut Player, enemy_list: &mut Vec<BasicEnemy>, proj_list: &mut Vec<Projectile>) {
-	for e in &mut *enemy_list {
-		e.handle_projectile_collision(proj_list);
-		e.is_player_colliding(player);
-	}
-	
-	enemy_list.retain(|e| {
-		e.health > 0
-	});
-	
-	for e in enemy_list {
-		e.tick(player.pos);
-		e.draw();
-	}
-}
-
 // box defined by origin (upper left corner) + s (side length)
 fn is_pt_in_box(pt: Vec2, org_x: f32, org_y: f32, s: f32) -> bool {
 // 	draw_circle(pt.x, pt.y, 3., GREEN);
@@ -330,98 +233,6 @@ fn is_pt_in_box_c(pt: Vec2, cx: f32, cy: f32, s: f32) -> bool {
 	let org_x = cx - s/2.;
 	let org_y = cy - s/2.;
 	return is_pt_in_box(pt, org_x, org_y, s);
-}
-
-struct Spawner {
-	pos: Vec2,
-	cooldown: f64,
-	last_spawn: f64,
-	health: i32,
-	max_health: i32
-}
-
-//Spawner is a red square, but animates by rotating 90 at cooldown/2 and again at cooldown
-impl Spawner {
-	fn tick(&mut self, time: f64, enemy_list: &mut Vec<BasicEnemy>) {
-		// handle spawns + animation
-		let cd_time = time-self.last_spawn;
-		if cd_time > self.cooldown {
-			self.draw(0.);
-			self.spawn(enemy_list);
-			self.last_spawn = time;
-		} else if cd_time >= self.cooldown/2. {
-			self.draw(FRAC_PI_4);
-		} else {
-			self.draw(0.);
-		}
-	}
-	
-	fn draw(&self, rot: f32) {
-		let s = 40.;
-		let params = DrawRectangleParams { offset: Vec2::new(0.5,0.5),
-										   rotation: rot,
-										   color: RED };
-		draw_rectangle_ex(self.pos.x - s/2.,
-							self.pos.y - s/2.,
-							s, 
-							s,
-							params);
-// 		draw_rectangle_lines(self.pos.x - s/2., self.pos.y - s/2., s, s, 3., GREEN);
-		draw_text(format!("{}",self.health).as_str(), self.pos.x - s/2., self.pos.y + s/4., 17., RED);
-	}
-	
-	fn spawn(&self, enemy_list: &mut Vec<BasicEnemy>) {
-		enemy_list.push( BasicEnemy {pos: self.pos-40., vel: Vec2::new(0.,0.), health: 20, max_health: 20});
-	}
-
-	fn handle_projectile_collision(&mut self, proj_list: &mut Vec<Projectile>) {
-		proj_list.retain(|proj| {
-			! self.is_proj_colliding(proj)
-		});
-	}
-	
-	fn is_proj_colliding(&mut self, proj: &Projectile) -> bool{
-		let s = 40.;
-		let result = is_pt_in_box(proj.pos, self.pos.x-s, self.pos.y-s, 40.);
-		if result {
-			self.health -= proj.damage;
-		}
-		return result;
-	}
-	
-	fn is_player_colliding(&mut self, player: &mut Player) -> bool {
-		let _sp = self.pos;
-		let pp = player.pos;
-		let pr = 20.; //player radius
-		let s = 40.;
-		let pt_arr: [Vec2; 4] = [ Vec2 {x:pp.x+pr,y:pp.y},
-								Vec2 {x:pp.x-pr,y:pp.y},
-								Vec2 {x:pp.x,y:pp.y+pr},
-								Vec2 {x:pp.x,y:pp.y-pr}];
-		for pt in pt_arr {
-			if is_pt_in_box(pt, self.pos.x-s, self.pos.y-s, s) {
-				player.health -= self.health;
-				self.health = 0;
-				return true;
-			}
-		}
-		return false;
-	}
-}
-
-fn tick_all_spawners(time: f64, player: &mut Player, enemy_list: &mut Vec<BasicEnemy>, spanwer_list: &mut Vec<Spawner>, proj_list: &mut Vec<Projectile>) {
-	for e in &mut *spanwer_list {
-		e.handle_projectile_collision(proj_list);
-		e.is_player_colliding(player);
-	}
-	
-	spanwer_list.retain(|e| {
-		e.health > 0
-	});
-	
-	for e in spanwer_list {
-		e.tick(time, enemy_list);
-	}
 }
 
 // is_colliding between a circle and a rectangle
@@ -512,7 +323,7 @@ impl StandardEnemy {
 trait Entity {
 	fn tick(&mut self);
 	
-	fn handle_collided(other: &mut dyn Entity);
+	fn handle_collision(&mut self, other: &mut dyn Entity);
 }
 
 impl Entity for StandardEnemy {
@@ -523,7 +334,7 @@ impl Entity for StandardEnemy {
 		draw_text(format!("{}",self.entity_data.health).as_str(), self.entity_data.pos.x - self.hitbox.size/2., self.entity_data.pos.y + self.hitbox.size/4., 17., RED);
 	}
 	
-	fn handle_collision(other: &mut dyn Entity) {
+	fn handle_collision(&mut self, other: &mut dyn Entity) {
 		
 	}
 }
