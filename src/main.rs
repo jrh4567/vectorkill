@@ -26,12 +26,12 @@ async fn main() {
 							attack_cooldown: 0.27f64, 
 							last_attack: 0.0 };
 	
-	let mut basicEnemy = BasicEnemy { pos: Vec2 { x: 500., y: 500. },
+	let basicEnemy = BasicEnemy { pos: Vec2 { x: 500., y: 500. },
 						vel: Vec2 { x:0.0,y:0.0 },
 						health: 40,
 						max_health: 40 };
 	
-	let mut spawner = Spawner { pos: Vec2::new(400., 400.),
+	let spawner = Spawner { pos: Vec2::new(400., 400.),
 								cooldown: 5f64,
 								last_spawn: 0f64,
 								health: 80,
@@ -53,7 +53,7 @@ async fn main() {
 	
 // 	let mut entity_list: Vec<&mut Box<&dyn Entity>> = vec![];
 // 	let mut std1 = StandardEnemy::new(Vec2::new(500., 500.));
-	let mut std1 = StandardEnemy { 
+	let std1 = StandardEnemy { 
 		entity_data: EntityData { pos: Vec2::new(500., 500.),
 								vel: Vec2::new(0., 0.),
 								health: 40,
@@ -110,7 +110,7 @@ async fn main() {
         draw_text(format!("FPS: {fps:0>3} P: {p}", fps=get_fps(), p=projectile_list.len()).as_str(), 0., 16., 32., GRAY);
         
         //check to see if game over
-        if (player.health <= 0) {
+        if player.health <= 0 {
         	loop {
         		draw_text("GAME OVER", screen_width()/2., screen_height()/2., 45., RED);
         		
@@ -283,7 +283,7 @@ impl BasicEnemy {
 	}
 	
 	fn is_player_colliding(&mut self, player: &mut Player) -> bool {
-		let sp = self.pos;
+		let _sp = self.pos;
 		let pp = player.pos;
 		let pr = 20.; //player radius
 		let s = cmp::max(self.health * 2, 20) as f32;
@@ -390,7 +390,7 @@ impl Spawner {
 	}
 	
 	fn is_player_colliding(&mut self, player: &mut Player) -> bool {
-		let sp = self.pos;
+		let _sp = self.pos;
 		let pp = player.pos;
 		let pr = 20.; //player radius
 		let s = 40.;
@@ -427,7 +427,6 @@ fn tick_all_spawners(time: f64, player: &mut Player, enemy_list: &mut Vec<BasicE
 // is_colliding between a circle and a rectangle
 fn is_colliding_cr(circle: Hitbox, rect: Hitbox) -> bool {
 	const circle_n: i32 = 8;
-	let circle_pts: [Vec2; circle_n as usize]; // = [Vec2::new(0.,0.); 8];
 	let rad_interval = (2. * PI) / circle_n as f32;
 	let mut pt: Vec2;
 	for i in 0..circle_n {
@@ -512,6 +511,8 @@ impl StandardEnemy {
 
 trait Entity {
 	fn tick(&mut self);
+	
+	fn handle_collided(other: &mut dyn Entity);
 }
 
 impl Entity for StandardEnemy {
@@ -520,6 +521,10 @@ impl Entity for StandardEnemy {
 		self.hitbox.size = cmp::max(self.entity_data.health * 2, 20) as f32;
 		self.hitbox.draw();
 		draw_text(format!("{}",self.entity_data.health).as_str(), self.entity_data.pos.x - self.hitbox.size/2., self.entity_data.pos.y + self.hitbox.size/4., 17., RED);
+	}
+	
+	fn handle_collision(other: &mut dyn Entity) {
+		
 	}
 }
 
