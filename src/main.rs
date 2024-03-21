@@ -79,7 +79,7 @@ async fn main() {
 // 			draw_attack(player.pos, mouse_pos);
 			player.attack(mouse_pos, 7., 5, curr_time, &mut projectile_list);
 		}
-		tick_all_projectiles(&mut projectile_list);
+// 		tick_all_projectiles(&mut projectile_list);
 // 		tick_all_entities(&mut entity_list);
 		game.tick_all();
 		
@@ -155,7 +155,7 @@ impl Player {
 		}
 		let norm = -(self.pos - target).normalize();
 		let vel = Vec2 { x: norm.x * speed, y: norm.y * speed };
-		projList.push(Projectile { pos: self.pos, vel: vel, size: 5., damage: damage } );
+// 		projList.push(Projectile { pos: self.pos, vel: vel, size: 5., damage: damage } );
 		self.last_attack = time;
 	}
 
@@ -178,47 +178,6 @@ fn draw_hud(player: &Player, x: f32, y: f32) {
 	let actual = (player.health * mult) as f32;
 	draw_rectangle(x - max / 2., y, max, 20., GRAY);
 	draw_rectangle(x - max / 2., y, actual, 20., RED);
-}
-
-struct Projectile {
-	pos: Vec2,
-	vel: Vec2,
-	size: f32,
-	damage: i32
-}
-
-impl Projectile {
-	
-	fn offscreen(&self) -> bool {
-		if self.pos.x < 0. ||
-		   self.pos.x > screen_width() ||
-		   self.pos.y < 0. ||
-		   self.pos.y > screen_height() {
-		   	    return true;
-		   } else {
-		   		return false;
-		   }
-	}
-	
-	fn tick(&mut self) {
-		self.pos += self.vel;
-	}
-	
-	fn draw(&self) {
-		draw_circle(self.pos.x, self.pos.y, self.size, YELLOW);
-	}
-}
-
-fn tick_all_projectiles(list: &mut Vec<Projectile>) {
-	// remove all offscreen projectiles
-	list.retain(|proj| {
-		!proj.offscreen()
-	});
-	
-	for proj in list {
-		proj.tick();
-		proj.draw();
-	}
 }
 
 // box defined by origin (upper left corner) + s (side length)
@@ -256,6 +215,10 @@ impl Game {
 		for e in self.entities.iter_mut() {
 			e.tick();
 		}
+		
+		self.entities.retain(|e| {
+			e.is_alive()
+		});
 	}
 	
 	fn add_entity(&mut self, e: impl Entity + 'static) {
@@ -297,12 +260,25 @@ struct Hitbox {
 }
 
 impl Hitbox {
-	fn draw(&self) {
+	fn draw(&self, color: Color) {
 		//TODO: add param for thickness, if 0, do draw_shape instead of draw_shape_lines
 		match self.hitbox_type {
-			HitboxType::Rectangle => draw_rectangle_lines(self.orig.x - self.size/2., self.orig.y - self.size/2., self.size, self.size, self.thickness, RED),
-			HitboxType::Circle => draw_circle_lines(self.orig.x, self.orig.y, self.size, self.thickness, RED)
+			HitboxType::Rectangle => draw_rectangle_lines(self.orig.x - self.size/2., self.orig.y - self.size/2., self.size, self.size, self.thickness, color),
+			HitboxType::Circle => draw_circle_lines(self.orig.x, self.orig.y, self.size, self.thickness, color)
 		}
+	}
+	
+	// could implement as ! is circle in box, but this is 
+	// probably more efficient while the map is just a square
+	fn offscreen(&self) -> bool {
+		if self.orig.x - self.size < 0. ||
+		   self.orig.x + self.size > screen_width() ||
+		   self.orig.y - self.size < 0. ||
+		   self.orig.y + self.size > screen_height() {
+		   	    return true;
+		   } else {
+		   		return false;
+		   }
 	}
 }
 
@@ -320,22 +296,77 @@ impl StandardEnemy {
 	}
 }
 
+// the projectile "health" is how much damage it does
+struct Projectile {
+	entity_data: EntityData,
+	hitbox: Hitbox
+}
+
+impl Projectile {
+	fn new(pos: Vec2, vel: Vec2, damage: i32) -> Projectile {
+		return Projectile {
+			entity_data: EntityData {pos: pos, vel: vel, health: damage, max_health: damage},
+			hitbox: Hitbox {hitbox_type: HitboxType::Circle, orig: pos, size: 3., thickness: 0.}
+		};
+	}
+}
+
+fn handle_collision(mut e1: impl Entity, mut e2: impl Entity) {
+	if e1.entitydata().health > e2.entitydata().health {
+		e1.entitydata().health -= e2.entitydata().health;
+		e2.entitydata().health = 0;
+	} else if e1.entitydata().health == e2.entitydata().health {
+		e1.entitydata().health = 0;
+		e2.entitydata().health = 0;
+	} else {
+		e2.entitydata().health -= e1.entitydata().health;
+		e1.entitydata().health = 0;
+	}
+}
+
 trait Entity {
 	fn tick(&mut self);
 	
-	fn handle_collision(&mut self, other: &mut dyn Entity);
+	fn entitydata(&mut self) -> &mut EntityData;
+	
+	fn is_alive(&self) -> bool;
+// 	fn handle_collision(&mut self, other: &mut dyn Entity);
 }
 
 impl Entity for StandardEnemy {
 	fn tick(&mut self) {
 		self.entity_data.pos += self.entity_data.vel;
 		self.hitbox.size = cmp::max(self.entity_data.health * 2, 20) as f32;
-		self.hitbox.draw();
+		self.hitbox.draw(RED);
 		draw_text(format!("{}",self.entity_data.health).as_str(), self.entity_data.pos.x - self.hitbox.size/2., self.entity_data.pos.y + self.hitbox.size/4., 17., RED);
 	}
 	
-	fn handle_collision(&mut self, other: &mut dyn Entity) {
+	fn entitydata(&mut self) -> &mut EntityData {
+		return &mut self.entity_data
+	}
+	
+	fn is_alive(&self) -> bool {
+		self.entity_data.health > 0
+	}
+}
+
+impl Entity for Projectile {
+	fn tick(&mut self) {
+		self.entity_data.pos += self.entity_data.vel;
 		
+		if self.hitbox.offscreen() {
+			self.entity_data.health = 0;
+		}
+		
+		self.hitbox.draw(YELLOW);
+	}
+	
+	fn entitydata(&mut self) -> &mut EntityData {
+		return &mut self.entity_data
+	}
+	
+	fn is_alive(&self) -> bool {
+		self.entity_data.health > 0
 	}
 }
 
