@@ -333,6 +333,18 @@ trait Entity {
 // 	fn handle_collision(&mut self, other: &mut dyn Entity);
 }
 
+macro_rules! entity_def_impl {
+	() => {
+		fn entitydata(&mut self) -> &mut EntityData {
+			return &mut self.entity_data
+		}
+		
+		fn is_alive(&self) -> bool {
+			self.entity_data.health > 0
+		}
+	};
+}
+
 impl Entity for StandardEnemy {
 	fn tick(&mut self) {
 		self.entity_data.pos += self.entity_data.vel;
@@ -341,13 +353,7 @@ impl Entity for StandardEnemy {
 		draw_text(format!("{}",self.entity_data.health).as_str(), self.entity_data.pos.x - self.hitbox.size/2., self.entity_data.pos.y + self.hitbox.size/4., 17., RED);
 	}
 	
-	fn entitydata(&mut self) -> &mut EntityData {
-		return &mut self.entity_data
-	}
-	
-	fn is_alive(&self) -> bool {
-		self.entity_data.health > 0
-	}
+	entity_def_impl!();
 }
 
 impl Entity for Projectile {
@@ -361,13 +367,7 @@ impl Entity for Projectile {
 		self.hitbox.draw(YELLOW);
 	}
 	
-	fn entitydata(&mut self) -> &mut EntityData {
-		return &mut self.entity_data
-	}
-	
-	fn is_alive(&self) -> bool {
-		self.entity_data.health > 0
-	}
+	entity_def_impl!();
 }
 
 // fn tick_all_entities(entity_list: &mut Vec<&mut Box<&dyn Entity>>) {
