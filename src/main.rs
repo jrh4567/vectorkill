@@ -77,7 +77,7 @@ async fn main() {
 		player.draw(mouse_pos);
 		if is_mouse_button_down(MouseButton::Left) {
 // 			draw_attack(player.pos, mouse_pos);
-			player.attack(mouse_pos, 7., 5, curr_time, &mut projectile_list);
+			player.attack(mouse_pos, 7., 5, curr_time, &mut game);
 		}
 // 		tick_all_projectiles(&mut projectile_list);
 // 		tick_all_entities(&mut entity_list);
@@ -89,7 +89,7 @@ async fn main() {
 		set_default_camera();
 // 		draw_circle(0.,0.,25.,RED);
 		draw_hud(&player, screen_width()/2., 5.);
-        draw_text(format!("FPS: {fps:0>3} P: {p}", fps=get_fps(), p=projectile_list.len()).as_str(), 0., 16., 32., GRAY);
+        draw_text(format!("FPS: {fps:0>3} E: {p}", fps=get_fps(), p=game.entity_ct()).as_str(), 0., 16., 32., GRAY);
         
         //check to see if game over
         if player.health <= 0 {
@@ -149,13 +149,14 @@ impl Player {
 		draw_circle(tx, ty, 5.0, RED)
 	}
 	
-	fn attack(&mut self, target: Vec2, speed: f32, damage: i32, time: f64, projList: &mut Vec<Projectile>) {
+	fn attack(&mut self, target: Vec2, speed: f32, damage: i32, time: f64, game: &mut Game) {
 		if time < self.last_attack + self.attack_cooldown {
 			return;
 		}
 		let norm = -(self.pos - target).normalize();
 		let vel = Vec2 { x: norm.x * speed, y: norm.y * speed };
 // 		projList.push(Projectile { pos: self.pos, vel: vel, size: 5., damage: damage } );
+		game.add_entity(Projectile::new(self.pos, vel, 5));
 		self.last_attack = time;
 	}
 
@@ -207,10 +208,17 @@ fn is_colliding_cr(circle: Hitbox, rect: Hitbox) -> bool {
 }
 
 struct Game {
-	entities: Vec<Box<dyn Entity>>
+// 	entities: Vec<Box<dyn Entity>>
+	player_entities: Vec<Box<dyn Entity>>
+	enemy_entities: Vec<Box<dyn Entity>>
 }
 
 impl Game {
+	fn new() -> Game {
+		Game {player_entities: vec![],
+			  enemy_entities: vec![] };
+	}
+
 	fn tick_all(&mut self) {
 		for e in self.entities.iter_mut() {
 			e.tick();
@@ -221,9 +229,18 @@ impl Game {
 		});
 	}
 	
+	//if adding a circle, add to beginning, if it's a square, add to end? or keep them in separate lists?
 	fn add_entity(&mut self, e: impl Entity + 'static) {
 		self.entities.push(Box::new(e));
 	}
+	
+	fn entity_ct(&self) -> i32 { self.entities.len() as i32 }
+	
+	/*
+	when going through, if the hitbox is a circle, hash the outer points at some resolution
+		hash> pt: entity
+	if it's a square, get range of points that are within the square, and check them against the hash
+	*/
 }
 
 struct EntityData {
@@ -260,11 +277,17 @@ struct Hitbox {
 }
 
 impl Hitbox {
-	fn draw(&self, color: Color) {
-		//TODO: add param for thickness, if 0, do draw_shape instead of draw_shape_lines
-		match self.hitbox_type {
-			HitboxType::Rectangle => draw_rectangle_lines(self.orig.x - self.size/2., self.orig.y - self.size/2., self.size, self.size, self.thickness, color),
-			HitboxType::Circle => draw_circle_lines(self.orig.x, self.orig.y, self.size, self.thickness, color)
+	fn draw(&self, color: Color) {		
+		if self.thickness > 0. {
+			match self.hitbox_type {
+				HitboxType::Rectangle => draw_rectangle_lines(self.orig.x - self.size/2., self.orig.y - self.size/2., self.size, self.size, self.thickness, color),
+				HitboxType::Circle => draw_circle_lines(self.orig.x, self.orig.y, self.size, self.thickness, color)
+			}
+		} else {
+			match self.hitbox_type {
+				HitboxType::Rectangle => draw_rectangle(self.orig.x - self.size/2., self.orig.y - self.size/2., self.size, self.size, color),
+				HitboxType::Circle => draw_circle(self.orig.x, self.orig.y, self.size, color)
+			}
 		}
 	}
 	
@@ -306,7 +329,7 @@ impl Projectile {
 	fn new(pos: Vec2, vel: Vec2, damage: i32) -> Projectile {
 		return Projectile {
 			entity_data: EntityData {pos: pos, vel: vel, health: damage, max_health: damage},
-			hitbox: Hitbox {hitbox_type: HitboxType::Circle, orig: pos, size: 3., thickness: 0.}
+			hitbox: Hitbox {hitbox_type: HitboxType::Circle, orig: pos, size: damage as f32, thickness: 0.}
 		};
 	}
 }
@@ -359,6 +382,7 @@ impl Entity for StandardEnemy {
 impl Entity for Projectile {
 	fn tick(&mut self) {
 		self.entity_data.pos += self.entity_data.vel;
+		self.hitbox.orig = self.entity_data.pos;
 		
 		if self.hitbox.offscreen() {
 			self.entity_data.health = 0;
