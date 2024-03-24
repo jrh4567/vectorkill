@@ -216,16 +216,28 @@ fn is_pt_in_box_c(pt: Vec2, cx: f32, cy: f32, s: f32) -> bool {
 // 	return false;
 // }
 
-fn get_collision_entity(e: &mut (impl Entity + ?Sized)) -> CollisionEntity {
+// fn get_collision_entity(e: &dyn Entity) -> (Box<&'static mut dyn Entity>, [Vec2;8]) {
+// 	const circle_n: i32 = COLLISION_RESOLUTION!();
+// 	let rad_interval = (2. * PI) / circle_n as f32;
+// 	let mut pt: Vec2;
+// 	let mut pt_arr = [Vec2::new(0.,0.); circle_n as usize];
+// 	for i in 0..circle_n {
+// 		pt = polar_to_cartesian(e.entitydata().size, rad_interval + i as f32) + e.entitydata().pos;
+// 		pt_arr[i as usize] = pt;
+// 	}
+// 	return (Box::new(e), pt_arr)
+// }
+
+fn get_collision_pts(e: &dyn Entity) -> [Vec2;8] {
 	const circle_n: i32 = COLLISION_RESOLUTION!();
 	let rad_interval = (2. * PI) / circle_n as f32;
 	let mut pt: Vec2;
 	let mut pt_arr = [Vec2::new(0.,0.); circle_n as usize];
 	for i in 0..circle_n {
-		pt = polar_to_cartesian(e.entitydata().size, rad_interval + i as f32) + e.entitydata().pos;
+		pt = polar_to_cartesian(e.entitydatanm().size, rad_interval + i as f32) + e.entitydatanm().pos;
 		pt_arr[i as usize] = pt;
 	}
-	return CollisionEntity::new(Box::new(e), &pt_arr);
+	return pt_arr
 }
 
 struct Game {
@@ -234,16 +246,16 @@ struct Game {
 	enemy_entities: Vec<Box<dyn Entity>>
 }
 
-struct CollisionEntity<'a> {
-	entity: &'a mut dyn Entity,
-	collision_pts: [Vec2; 8]
-}
-
-impl CollisionEntity {
-	fn new(e: Box<&mut impl Entity + ?Sized>, pts: &[Vec2; 8]) -> Self {
-		CollisionEntity {entity: *e, collision_pts: pt_arr}
-	}
-}
+// struct CollisionEntity<'a> {
+// 	entity: &'a mut dyn Entity,
+// 	collision_pts: [Vec2; 8]
+// }
+// 
+// impl CollisionEntity {
+// 	fn new(e: Box<&mut impl Entity + ?Sized>, pts: &[Vec2; 8]) -> Self {
+// 		CollisionEntity {entity: *e, collision_pts: pt_arr}
+// 	}
+// }
 
 impl Game {
 	fn new() -> Game {
@@ -254,18 +266,18 @@ impl Game {
 	fn tick_all(&mut self) {
 		// loop through player entities, ticking and updating hash 
 		// loop through enemy entities, ticking and checking for collisions
-// 		let mut collision_pts: Vec<Vec2> = vec![];
-		let mut collision_entities: Vec<CollisionEntity> = vec![];
+		let mut collision_pts: Vec<[Vec2;8]> = vec![];
+		let mut collision_entities: Vec<(Box<&mut dyn Entity>, [Vec2;8])> = vec![];
 		
 // 		for e in self.player_entities.iter_mut() {
 // 			e.tick();
 // 			collision_pts.push(get_collision_entity(e));
 // 		}
 		
-		self.player_entities.retain_mut(|b| {
-			let mut e = *b;
+		self.player_entities.retain_mut(|e| {
 			e.tick();
-			collision_entities.push(get_collision_entity(&mut *e));
+// 			collision_entities.push(get_collision_entity(**e));
+			collision_pts.push(get_collision_pts(&**e));
 			e.is_alive() && !e.entitydata().offscreen()
 		});
 		
@@ -279,17 +291,34 @@ impl Game {
 // 			}
 // 		}
 		
+		// self.enemy_entities.retain_mut(|e| {
+// 			e.tick();
+// 			collision_entities.retain_mut(|ce| {
+// 				for pt in ce.1 {
+// 					if is_pt_in_box_c(pt, e.entitydata().pos.x, e.entitydata().pos.y, e.entitydata().size) {
+// 						handle_collision(&mut **e, *ce.0);
+// 						break;
+// 					}
+// 				}
+// 				ce.0.is_alive()
+// 			});
+// 			e.is_alive()
+// 		});
+
 		self.enemy_entities.retain_mut(|e| {
 			e.tick();
-			collision_entities.retain_mut(|ce| {
-				for pt in ce.collision_pts {
+			let mut pts: [Vec2;8];
+			for i in 0..self.player_entities.len() {
+				let mut ce = &mut self.player_entities[i];
+				pts = collision_pts[i];
+				for pt in pts {
 					if is_pt_in_box_c(pt, e.entitydata().pos.x, e.entitydata().pos.y, e.entitydata().size) {
-						handle_collision(&mut **e, &mut *ce.entity);
+						handle_collision(&mut **e, &mut **ce);
 						break;
 					}
 				}
-				ce.entity.is_alive()
-			});
+				
+			}
 			e.is_alive()
 		});
 // 		player_entities.retain(|&k, &v| !k.is_offscreen && v.is_alive());
@@ -477,6 +506,8 @@ trait Entity {
 	
 	fn entitydata(&mut self) -> &mut BasicEntity;
 	
+	fn entitydatanm(&self) -> &BasicEntity;
+	
 	fn is_alive(&self) -> bool;
 // 	fn handle_collision(&mut self, other: &mut dyn Entity);
 }
@@ -485,6 +516,10 @@ macro_rules! entity_def_impl {
 	() => {
 		fn entitydata(&mut self) -> &mut BasicEntity {
 			return &mut self.basic_entity
+		}
+		
+		fn entitydatanm(&self) -> &BasicEntity {
+			return &self.basic_entity
 		}
 		
 		fn is_alive(&self) -> bool {
