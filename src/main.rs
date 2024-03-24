@@ -204,30 +204,6 @@ fn is_pt_in_box_c(pt: Vec2, cx: f32, cy: f32, s: f32) -> bool {
 	return is_pt_in_box(pt, org_x, org_y, s);
 }
 
-// is_colliding between a circle and a rectangle
-// fn is_colliding_cr(circle: Hitbox, rect: Hitbox) -> bool {
-// 	const circle_n: i32 = 8;
-// 	let rad_interval = (2. * PI) / circle_n as f32;
-// 	let mut pt: Vec2;
-// 	for i in 0..circle_n {
-// 		pt = polar_to_cartesian(circle.size, rad_interval + i as f32) + circle.orig;
-// 		if is_pt_in_box_c(pt, rect.orig.x, rect.orig.y, rect.size) { return true; }
-// 	}
-// 	return false;
-// }
-
-// fn get_collision_entity(e: &dyn Entity) -> (Box<&'static mut dyn Entity>, [Vec2;8]) {
-// 	const circle_n: i32 = COLLISION_RESOLUTION!();
-// 	let rad_interval = (2. * PI) / circle_n as f32;
-// 	let mut pt: Vec2;
-// 	let mut pt_arr = [Vec2::new(0.,0.); circle_n as usize];
-// 	for i in 0..circle_n {
-// 		pt = polar_to_cartesian(e.entitydata().size, rad_interval + i as f32) + e.entitydata().pos;
-// 		pt_arr[i as usize] = pt;
-// 	}
-// 	return (Box::new(e), pt_arr)
-// }
-
 fn get_collision_pts(e: &dyn Entity) -> [Vec2;8] {
 	const circle_n: i32 = COLLISION_RESOLUTION!();
 	let rad_interval = (2. * PI) / circle_n as f32;
@@ -246,17 +222,6 @@ struct Game {
 	enemy_entities: Vec<Box<dyn Entity>>
 }
 
-// struct CollisionEntity<'a> {
-// 	entity: &'a mut dyn Entity,
-// 	collision_pts: [Vec2; 8]
-// }
-// 
-// impl CollisionEntity {
-// 	fn new(e: Box<&mut impl Entity + ?Sized>, pts: &[Vec2; 8]) -> Self {
-// 		CollisionEntity {entity: *e, collision_pts: pt_arr}
-// 	}
-// }
-
 impl Game {
 	fn new() -> Game {
 		Game {player_entities: vec![],
@@ -269,10 +234,6 @@ impl Game {
 		let mut collision_pts: Vec<[Vec2;8]> = vec![];
 		let mut collision_entities: Vec<(Box<&mut dyn Entity>, [Vec2;8])> = vec![];
 		
-// 		for e in self.player_entities.iter_mut() {
-// 			e.tick();
-// 			collision_pts.push(get_collision_entity(e));
-// 		}
 		
 		self.player_entities.retain_mut(|e| {
 			e.tick();
@@ -280,30 +241,6 @@ impl Game {
 			collision_pts.push(get_collision_pts(&**e));
 			e.is_alive() && !e.entitydata().offscreen()
 		});
-		
-// 		for e in self.enemy_entities.iter_mut() {
-// 			e.tick();
-// 			for pt in collision_entities.iter_mut() {
-// 				if is_pt_in_box_c(pt, e.basic_entity.pos, e.basic_entity.size) {
-// 					other = 
-// 					handle_collision(e, other);
-// 				}
-// 			}
-// 		}
-		
-		// self.enemy_entities.retain_mut(|e| {
-// 			e.tick();
-// 			collision_entities.retain_mut(|ce| {
-// 				for pt in ce.1 {
-// 					if is_pt_in_box_c(pt, e.entitydata().pos.x, e.entitydata().pos.y, e.entitydata().size) {
-// 						handle_collision(&mut **e, *ce.0);
-// 						break;
-// 					}
-// 				}
-// 				ce.0.is_alive()
-// 			});
-// 			e.is_alive()
-// 		});
 
 		self.enemy_entities.retain_mut(|e| {
 			e.tick();
@@ -419,43 +356,6 @@ enum HitboxType {
 	Circle
 }
 
-/*
-struct Hitbox {
-	hitbox_type: HitboxType,
-	orig: Vec2,
-	size: f32,
-	thickness: f32
-}
-
-impl Hitbox {
-	fn draw(&self, color: Color) {		
-		if self.thickness > 0. {
-			match self.hitbox_type {
-				HitboxType::Rectangle => draw_rectangle_lines(self.orig.x - self.size/2., self.orig.y - self.size/2., self.size, self.size, self.thickness, color),
-				HitboxType::Circle => draw_circle_lines(self.orig.x, self.orig.y, self.size, self.thickness, color)
-			}
-		} else {
-			match self.hitbox_type {
-				HitboxType::Rectangle => draw_rectangle(self.orig.x - self.size/2., self.orig.y - self.size/2., self.size, self.size, color),
-				HitboxType::Circle => draw_circle(self.orig.x, self.orig.y, self.size, color)
-			}
-		}
-	}
-	
-	// could implement as ! is circle in box, but this is 
-	// probably more efficient while the map is just a square
-	fn offscreen(&self) -> bool {
-		if self.orig.x - self.size < 0. ||
-		   self.orig.x + self.size > screen_width() ||
-		   self.orig.y - self.size < 0. ||
-		   self.orig.y + self.size > screen_height() {
-		   	    return true;
-		   } else {
-		   		return false;
-		   }
-	}
-}
-*/
 struct StandardEnemy {
 	basic_entity: BasicEntity
 }
