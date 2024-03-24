@@ -3,6 +3,8 @@ use macroquad::prelude::*;
 use std::cmp;
 use std::f32::consts::FRAC_PI_4;
 use std::f32::consts::PI;
+use std::hash::{Hash, Hasher};
+
 
 fn vc_conf() -> Conf {
 	Conf {
@@ -39,7 +41,7 @@ async fn main() {
 // 	let mut entity_list: Vec<&mut Box<&dyn Entity>> = vec![];
 	let mut std1 = StandardEnemy::new(Vec2::new(500., 500.));
 // 	let std1 = StandardEnemy { 
-// 		entity_data: EntityData { pos: Vec2::new(500., 500.),
+// 		basic_entity: BasicEntity { pos: Vec2::new(500., 500.),
 // 								vel: Vec2::new(0., 0.),
 // 								health: 40,
 // 								max_health: 40 },
@@ -51,7 +53,7 @@ async fn main() {
 // 	let mut ebox = Box::new(std1);
 // 	entity_list.push(&mut ebox);
 	
-	let mut game: Game = Game {entities: vec![] };
+	let mut game: Game = Game::new();
 	game.add_entity(std1);
 	
     loop {
@@ -181,6 +183,13 @@ fn draw_hud(player: &Player, x: f32, y: f32) {
 	draw_rectangle(x - max / 2., y, actual, 20., RED);
 }
 
+// ------- COLLISION HELPERS -------
+
+macro_rules! COLLISION_RESOLUTION {
+	() => {
+		8i32
+	}
+}
 // box defined by origin (upper left corner) + s (side length)
 fn is_pt_in_box(pt: Vec2, org_x: f32, org_y: f32, s: f32) -> bool {
 // 	draw_circle(pt.x, pt.y, 3., GREEN);
@@ -196,70 +205,182 @@ fn is_pt_in_box_c(pt: Vec2, cx: f32, cy: f32, s: f32) -> bool {
 }
 
 // is_colliding between a circle and a rectangle
-fn is_colliding_cr(circle: Hitbox, rect: Hitbox) -> bool {
-	const circle_n: i32 = 8;
+// fn is_colliding_cr(circle: Hitbox, rect: Hitbox) -> bool {
+// 	const circle_n: i32 = 8;
+// 	let rad_interval = (2. * PI) / circle_n as f32;
+// 	let mut pt: Vec2;
+// 	for i in 0..circle_n {
+// 		pt = polar_to_cartesian(circle.size, rad_interval + i as f32) + circle.orig;
+// 		if is_pt_in_box_c(pt, rect.orig.x, rect.orig.y, rect.size) { return true; }
+// 	}
+// 	return false;
+// }
+
+fn get_collision_entity(e: &mut (impl Entity + ?Sized)) -> CollisionEntity {
+	const circle_n: i32 = COLLISION_RESOLUTION!();
 	let rad_interval = (2. * PI) / circle_n as f32;
 	let mut pt: Vec2;
+	let mut pt_arr = [Vec2::new(0.,0.); circle_n as usize];
 	for i in 0..circle_n {
-		pt = polar_to_cartesian(circle.size, rad_interval + i as f32) + circle.orig;
-		if is_pt_in_box_c(pt, rect.orig.x, rect.orig.y, rect.size) { return true; }
+		pt = polar_to_cartesian(e.entitydata().size, rad_interval + i as f32) + e.entitydata().pos;
+		pt_arr[i as usize] = pt;
 	}
-	return false;
+	return CollisionEntity::new(Box::new(e), &pt_arr);
 }
 
 struct Game {
 // 	entities: Vec<Box<dyn Entity>>
-	player_entities: Vec<Box<dyn Entity>>
+	player_entities: Vec<Box<dyn Entity>>,
 	enemy_entities: Vec<Box<dyn Entity>>
+}
+
+struct CollisionEntity<'a> {
+	entity: &'a mut dyn Entity,
+	collision_pts: [Vec2; 8]
+}
+
+impl CollisionEntity {
+	fn new(e: Box<&mut impl Entity + ?Sized>, pts: &[Vec2; 8]) -> Self {
+		CollisionEntity {entity: *e, collision_pts: pt_arr}
+	}
 }
 
 impl Game {
 	fn new() -> Game {
 		Game {player_entities: vec![],
-			  enemy_entities: vec![] };
+			  enemy_entities: vec![] }
 	}
 
 	fn tick_all(&mut self) {
-		for e in self.entities.iter_mut() {
-			e.tick();
-		}
+		// loop through player entities, ticking and updating hash 
+		// loop through enemy entities, ticking and checking for collisions
+// 		let mut collision_pts: Vec<Vec2> = vec![];
+		let mut collision_entities: Vec<CollisionEntity> = vec![];
 		
-		self.entities.retain(|e| {
+// 		for e in self.player_entities.iter_mut() {
+// 			e.tick();
+// 			collision_pts.push(get_collision_entity(e));
+// 		}
+		
+		self.player_entities.retain_mut(|b| {
+			let mut e = *b;
+			e.tick();
+			collision_entities.push(get_collision_entity(&mut *e));
+			e.is_alive() && !e.entitydata().offscreen()
+		});
+		
+// 		for e in self.enemy_entities.iter_mut() {
+// 			e.tick();
+// 			for pt in collision_entities.iter_mut() {
+// 				if is_pt_in_box_c(pt, e.basic_entity.pos, e.basic_entity.size) {
+// 					other = 
+// 					handle_collision(e, other);
+// 				}
+// 			}
+// 		}
+		
+		self.enemy_entities.retain_mut(|e| {
+			e.tick();
+			collision_entities.retain_mut(|ce| {
+				for pt in ce.collision_pts {
+					if is_pt_in_box_c(pt, e.entitydata().pos.x, e.entitydata().pos.y, e.entitydata().size) {
+						handle_collision(&mut **e, &mut *ce.entity);
+						break;
+					}
+				}
+				ce.entity.is_alive()
+			});
 			e.is_alive()
 		});
+// 		player_entities.retain(|&k, &v| !k.is_offscreen && v.is_alive());
 	}
 	
-	//if adding a circle, add to beginning, if it's a square, add to end? or keep them in separate lists?
-	fn add_entity(&mut self, e: impl Entity + 'static) {
-		self.entities.push(Box::new(e));
+	fn add_entity(&mut self, mut e: impl Entity + 'static) {
+// 		self.entities.push(Box::new(e));
+		match e.entitydata().hitbox_type {
+			HitboxType::Rectangle => self.player_entities.push(Box::new(e)),
+			HitboxType::Circle => self.enemy_entities.push(Box::new(e))
+		}
 	}
 	
-	fn entity_ct(&self) -> i32 { self.entities.len() as i32 }
+	fn entity_ct(&self) -> i32 {
+		self.player_entities.len() as i32 + self.enemy_entities.len() as i32
+	}
+
 	
 	/*
 	when going through, if the hitbox is a circle, hash the outer points at some resolution
 		hash> pt: entity
 	if it's a square, get range of points that are within the square, and check them against the hash
 	*/
+	/* 
+	when going through player entities, update hash
+	when going through enemy entities, 
+	*/
 }
 
-struct EntityData {
+
+// impl PartialEq for Vec2 {
+// 	fn eq(&self, other: &Vec2) -> bool {
+// 		self.x as i32 == other.x as i32 && self.y as f32 == other.y as f32
+// 	}
+// }
+// impl Eq for Vec2 {}
+// 
+// impl Hash for Vec2 {
+// 	fn hash<H: Hasher>(&self, state: &mut H) {
+// 		(self.x as i32).hash(state);
+// 		(self.y as i32).hash(state);
+// 	}
+// }
+
+struct BasicEntity {
 	pos: Vec2,
 	vel: Vec2,
 	health: i32,
-	max_health: i32
+	max_health: i32,
+	hitbox_type: HitboxType,
+	size: f32,
+	thickness: f32,
+	color: Color
 }
 
-impl EntityData {
-	fn new(pos: Vec2, health: i32) -> EntityData {
-		return EntityData {pos: pos, vel: Vec2::new(0.,0.), health: health, max_health: health};
+impl BasicEntity {
+	fn new(pos: Vec2, health: i32, shape: HitboxType, size: f32, thickness: f32, color: Color) -> BasicEntity {
+		return BasicEntity {pos: pos,
+							vel: Vec2::new(0.,0.),
+							health: health,
+							max_health: health,
+							hitbox_type: shape,
+							size: size,
+							thickness: thickness,
+							color: color };
 	}
-}
-
-struct AttackData {
-	last_attack: f64,
-	cooldown: f64,
-	damage: i32,
+	
+	fn draw(&self) {
+		if self.thickness > 0. {
+			match self.hitbox_type {
+				HitboxType::Rectangle => draw_rectangle_lines(self.pos.x - self.size/2., self.pos.y - self.size/2., self.size, self.size, self.thickness, self.color),
+				HitboxType::Circle => draw_circle_lines(self.pos.x, self.pos.y, self.size, self.thickness, self.color)
+			}
+		} else {
+			match self.hitbox_type {
+				HitboxType::Rectangle => draw_rectangle(self.pos.x - self.size/2., self.pos.y - self.size/2., self.size, self.size, self.color),
+				HitboxType::Circle => draw_circle(self.pos.x, self.pos.y, self.size, self.color)
+			}
+		}
+	}
+	
+	fn offscreen(&self) -> bool {
+		if self.pos.x - self.size < 0. ||
+		   self.pos.x + self.size > screen_width() ||
+		   self.pos.y - self.size < 0. ||
+		   self.pos.y + self.size > screen_height() {
+		   	    return true;
+		   } else {
+		   		return false;
+		   }
+	}
 }
 
 // struct Rectangle {orig: Vec2, size: f32}
@@ -269,6 +390,7 @@ enum HitboxType {
 	Circle
 }
 
+/*
 struct Hitbox {
 	hitbox_type: HitboxType,
 	orig: Vec2,
@@ -304,37 +426,40 @@ impl Hitbox {
 		   }
 	}
 }
-
+*/
 struct StandardEnemy {
-	entity_data: EntityData,
-	hitbox: Hitbox
+	basic_entity: BasicEntity
 }
 
 impl StandardEnemy {
 	fn new(pos: Vec2) -> StandardEnemy {
 		return StandardEnemy {
-			entity_data: EntityData::new(pos, 30),
-			hitbox: Hitbox {hitbox_type: HitboxType::Rectangle, orig: pos, size: 30., thickness: 3.}
+			basic_entity: BasicEntity::new(pos, 30, HitboxType::Rectangle, 30., 3., RED)
 		};
 	}
 }
 
 // the projectile "health" is how much damage it does
 struct Projectile {
-	entity_data: EntityData,
-	hitbox: Hitbox
+	basic_entity: BasicEntity
 }
 
 impl Projectile {
 	fn new(pos: Vec2, vel: Vec2, damage: i32) -> Projectile {
 		return Projectile {
-			entity_data: EntityData {pos: pos, vel: vel, health: damage, max_health: damage},
-			hitbox: Hitbox {hitbox_type: HitboxType::Circle, orig: pos, size: damage as f32, thickness: 0.}
+			basic_entity: BasicEntity {pos: pos,
+						vel: vel,
+						health: damage,
+						max_health: damage,
+						hitbox_type: HitboxType::Circle,
+						size: damage as f32,
+						thickness: 0.,
+						color: YELLOW }
 		};
 	}
 }
 
-fn handle_collision(mut e1: impl Entity, mut e2: impl Entity) {
+fn handle_collision(e1: &mut (impl Entity + ?Sized), e2: &mut (impl Entity + ?Sized)) {
 	if e1.entitydata().health > e2.entitydata().health {
 		e1.entitydata().health -= e2.entitydata().health;
 		e2.entitydata().health = 0;
@@ -350,7 +475,7 @@ fn handle_collision(mut e1: impl Entity, mut e2: impl Entity) {
 trait Entity {
 	fn tick(&mut self);
 	
-	fn entitydata(&mut self) -> &mut EntityData;
+	fn entitydata(&mut self) -> &mut BasicEntity;
 	
 	fn is_alive(&self) -> bool;
 // 	fn handle_collision(&mut self, other: &mut dyn Entity);
@@ -358,22 +483,22 @@ trait Entity {
 
 macro_rules! entity_def_impl {
 	() => {
-		fn entitydata(&mut self) -> &mut EntityData {
-			return &mut self.entity_data
+		fn entitydata(&mut self) -> &mut BasicEntity {
+			return &mut self.basic_entity
 		}
 		
 		fn is_alive(&self) -> bool {
-			self.entity_data.health > 0
+			self.basic_entity.health > 0
 		}
 	};
 }
 
 impl Entity for StandardEnemy {
 	fn tick(&mut self) {
-		self.entity_data.pos += self.entity_data.vel;
-		self.hitbox.size = cmp::max(self.entity_data.health * 2, 20) as f32;
-		self.hitbox.draw(RED);
-		draw_text(format!("{}",self.entity_data.health).as_str(), self.entity_data.pos.x - self.hitbox.size/2., self.entity_data.pos.y + self.hitbox.size/4., 17., RED);
+		self.basic_entity.pos += self.basic_entity.vel;
+		self.basic_entity.size = cmp::max(self.basic_entity.health * 2, 20) as f32;
+		self.basic_entity.draw();
+		draw_text(format!("{}",self.basic_entity.health).as_str(), self.basic_entity.pos.x - self.basic_entity.size/2., self.basic_entity.pos.y + self.basic_entity.size/4., 17., RED);
 	}
 	
 	entity_def_impl!();
@@ -381,14 +506,13 @@ impl Entity for StandardEnemy {
 
 impl Entity for Projectile {
 	fn tick(&mut self) {
-		self.entity_data.pos += self.entity_data.vel;
-		self.hitbox.orig = self.entity_data.pos;
+		self.basic_entity.pos += self.basic_entity.vel;
 		
-		if self.hitbox.offscreen() {
-			self.entity_data.health = 0;
+		if self.basic_entity.offscreen() {
+			self.basic_entity.health = 0;
 		}
 		
-		self.hitbox.draw(YELLOW);
+		self.basic_entity.draw();
 	}
 	
 	entity_def_impl!();
