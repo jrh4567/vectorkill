@@ -4,11 +4,11 @@ use std::f64::consts::PI;
 //     point: Vec2,
 // }
 
-pub struct Shape {
+pub(crate) struct Shape {
     verticies: Vec<Vec2>,
     num_sides: i8,
-    center: Vec2,
-    rotation: f32,
+    pub center: Vec2,
+    pub rotation: f32,
     size: f32,
 }
 
@@ -51,14 +51,13 @@ pub(crate) fn create_shape(center: Vec2, sides: i8, size: f32, rotation: f32) ->
 }
 
 pub(crate) fn create_shape_vx(center: Vec2, verticies: Vec<Vec2>, size: f32, rotation: f32) -> Shape {
-    let shape = Shape {
+    Shape {
         center,
         num_sides: -1,
         verticies,
         size,
         rotation,
-    };
-    return shape;
+    }
 }
 
 fn rotate_point(p: Vec2, angle_rad: f32) -> Vec2 {
@@ -106,5 +105,24 @@ impl Shape {
             _ => println!("Invalid Shape!"),
         }
         // draw_circle(self.center.x, self.center.y, 10., RED);
+    }
+
+    pub fn move_to(&mut self, new_pos: Vec2) {
+        // perhaps the Player should be a few things in an enum:
+        // shape, physics, and attacks
+        // shape we already have, a physics mod will handle moving a shape,
+        // and then the attacks mod will handle attacks and cooldowns and whatnot.
+        // The enemies will also implement these, but their movement/attacks will be
+        // based on algo, not player input.
+        //
+        // yeah so that's not how enums work
+        // pretty sure they need to be traits
+        // imma just make an "entity" or "updatable" trait, and then a list of every updatable shape,
+        // and then loop through it whenever doing updates in the main loop
+        // hopefully this doesn't end up being as bad as the first way I did it
+        // but update() can also be used to handle animations and whatnot, so like, surely it'll be fine
+        //
+        // this fn could store a final target to be reached in an amt of time, and then update() moves the shape
+        // a little bit each tick automatically
     }
 }
