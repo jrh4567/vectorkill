@@ -1,5 +1,9 @@
-use macroquad::prelude::*;
+// This file associates a vk_shape with other health values and
+// provides the impl to update it. this should probably be replaced with
+// seperate Player and Enemy files, and then an EntityManager file
+// to handle the update queue.
 
+use macroquad::prelude::*;
 use crate::action;
 use crate::vk_shape;
 
@@ -17,14 +21,16 @@ pub(crate) struct Entity {
     pub speed: f32,
 }
 
-pub fn create_entity(class: EntityClass, shape: vk_shape::Shape, max_health: u32, speed: f32) -> Entity {
-    Entity {
-        class,
-        shape,
-        actions: [action::create_action(); 5],
-        health: max_health,
-        max_health,
-        speed,
+impl Entity {
+    pub fn new(class: EntityClass, shape: vk_shape::Shape, max_health: u32, speed: f32) -> Entity {
+        Entity {
+            class,
+            shape,
+            actions: [action::create_action(); 5],
+            health: max_health,
+            max_health,
+            speed,
+        }
     }
 }
 
@@ -32,8 +38,12 @@ pub(crate) trait Updatable {
     fn update(&mut self, delta: f32);
 }
 
-impl Entity {
-    pub(crate) fn update(&mut self, delta: f32) {
+pub(crate) trait Drawable {
+    fn draw(&self);
+}
+
+impl Updatable for Entity {
+    fn update(&mut self, delta: f32) {
         match self.class {
             EntityClass::Player => {
                 // Get kb/mouse input and update shape
@@ -58,7 +68,6 @@ impl Entity {
                     self.shape.center += player_vel * delta;
                 }
 
-                // where do I get mousePos from? Maybe I just grab it again...
             }
             EntityClass::Enemy => {}
         }

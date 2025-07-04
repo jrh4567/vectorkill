@@ -1,14 +1,20 @@
-use entity::create_entity;
 use macroquad::prelude::*;
 mod vk_shape;
 mod action;
 mod entity;
+mod player;
+mod enemy;
+use entity::{Entity, EntityClass, Updatable, Drawable};
+use player::{Player};
+use vk_shape::Shape;
+
+const PLAYER_SPEED: f32 = 200.;
 
 fn vc_conf() -> Conf {
     Conf {
         window_title: "Vectorkill".to_owned(),
-        window_width: 1920,
-        window_height: 1080,
+        // window_width: 1920,
+        // window_height: 1080,
         high_dpi: true,
         sample_count: 1,
         ..Default::default()
@@ -20,21 +26,10 @@ async fn main() {
     let center = Vec2::new(screen_width() / 2., screen_height() / 2.);
 
     // let color = Color::default();
-    let s1 = vk_shape::create_shape(center, 5, 100., 0.);
-    let s2 = vk_shape::create_shape(center, 0, 25., 0.);
+    let s1 = Shape::new(center, 5, 100., 0.);
+    let s2 = Shape::new(center, 0, 25., 0.);
 
-    let player_vx: Vec<Vec2> = vec![
-    	Vec2::new(0., -1.),
-        Vec2::new(-0.5, 1.),
-        Vec2::new(0., 0.3),
-        Vec2::new(0.5, 1.),
-    ];
-
-    let mut player = create_entity(
-        entity::EntityClass::Player,
-        vk_shape::create_shape_vx(center, player_vx, 100., 90.),
-        100,
-        100.);
+    let mut player = Player::new(center, 100, PLAYER_SPEED);
 
     let mut cam = Camera2D {
         target: center,
@@ -48,13 +43,18 @@ async fn main() {
     let mut mouse_pos: Vec2;
 
     loop {
-        cam.target = player.shape.center;
+        cam.target = player.get_pos();
         set_camera(&cam);
         clear_background(BLANK);
 
+        // Check for command-Q to quit
+        if is_key_down(KeyCode::LeftSuper) && is_key_pressed(KeyCode::Q) {
+            break;
+        }
+
         // Drawing to world space
 
-        //         set_camera(&Camera2D::default());
+        //set_camera(&Camera2D::default());
 
         mouse_pos = {
             let mpos = mouse_position();
@@ -65,17 +65,13 @@ async fn main() {
             cam.screen_to_world(mv)
         };
 
-        // it's werid to do this here but it would be weirder
-        // to do it in update() bc then I would have to pass in the
-        // mouse pos
-        let rotvx = -(player.shape.center - mouse_pos).normalize();
-        player.shape.rotation = rotvx.y.atan2(rotvx.x).to_degrees() + 90.;
+        player.update_angle(mouse_pos);
         player.update(get_frame_time());
 
         s1.draw(BLUE);
         s2.draw(BLACK);
 
-        player.shape.draw(PURPLE);
+        player.draw();
 
         set_default_camera(); // Drawing to screen space
 
