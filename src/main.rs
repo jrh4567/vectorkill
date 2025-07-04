@@ -4,8 +4,10 @@ mod action;
 mod entity;
 mod player;
 mod enemy;
+mod projectile;
 use entity::{Entity, EntityClass, Updatable, Drawable};
 use player::{Player};
+use enemy::{Enemy, EnemyType};
 use vk_shape::Shape;
 
 const PLAYER_SPEED: f32 = 200.;
@@ -30,6 +32,8 @@ async fn main() {
     let s2 = Shape::new(center, 0, 25., 0.);
 
     let mut player = Player::new(center, 100, PLAYER_SPEED);
+
+    let mut test_enemy = Enemy::new(EnemyType::Basic, Vec2::new(125., 125.));
 
     let mut cam = Camera2D {
         target: center,
@@ -68,10 +72,15 @@ async fn main() {
         player.update_angle(mouse_pos);
         player.update(get_frame_time());
 
+        test_enemy.update_target(Some(player.get_pos()));
+        test_enemy.update(get_frame_time());
+
         s1.draw(BLUE);
         s2.draw(BLACK);
 
         player.draw();
+
+        test_enemy.draw();
 
         set_default_camera(); // Drawing to screen space
 

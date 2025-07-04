@@ -3,3 +3,11 @@
 It'll probably be necessary to make Player and Enemy files, just to keep things organized- the Player file will hold all of the player's inventory and actions and whatnot, and the enemy file will hold all the different types of enemies.
 
 Entity.rs should probably be replaced with seperate Player and Enemy files, and then an EntityManager file to handle the update queue.
+
+
+## Collision Detection
+There are a couple of options here. We've got the classic O(n^2) trivial solution, implementing quadtrees, or somehow making my own spacial partitioning thing using hashmaps.
+
+What if each enemy/player kept a "hash" of every point inside themselves, and then if the point was close, the point was passed into a function that checked it
+modified binary search
+the target keeps track of what points are inside as a set of ranges. when a check point is passed in, it binary searches the ranges for x and y to see if the pt is within a range or a hole
