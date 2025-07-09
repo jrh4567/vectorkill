@@ -77,9 +77,9 @@ impl Shape {
 
         // Both are polygons: use SAT
         let self_vertices = self.get_vertices();
-        for p in &self_vertices { draw_circle(p.x, p.y, 2., GREEN); }
+        // for p in &self_vertices { draw_circle(p.x, p.y, 2., GREEN); }
         let other_vertices = other.get_vertices();
-        for p in &other_vertices { draw_circle(p.x, p.y, 2., GREEN); }
+        // for p in &other_vertices { draw_circle(p.x, p.y, 2., GREEN); }
 
         let axes = get_polygon_axes(&self_vertices);
         let other_axes = get_polygon_axes(&other_vertices);
@@ -99,7 +99,8 @@ impl Shape {
         true
     }
 
-    // Necessary so that player gets sized properly
+    // Necessary so that player gets sized properly,
+    // and so that polygon verticies get moved properly
     pub(crate) fn get_vertices(&self) -> Vec<Vec2> {
         if self.num_sides == 0 {
             // For circles, return empty as they use a different collision method

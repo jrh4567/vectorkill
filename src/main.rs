@@ -44,9 +44,9 @@ async fn main() {
     let test_enemy = Enemy::new(EnemyType::Basic, Vec2::new(125., 125.));
 
     em.add_enemy(test_enemy);
-    em.add_enemy(Enemy::new(EnemyType::TestTarget, Vec2::new(300., 300.)));
-    em.add_enemy(Enemy::new(EnemyType::TestTarget, Vec2::new(700., 300.)));
-    em.enemies[1].shape.rotation = 45.;
+    // em.add_enemy(Enemy::new(EnemyType::TestTarget, Vec2::new(300., 300.)));
+    // em.add_enemy(Enemy::new(EnemyType::TestTarget, Vec2::new(700., 300.)));
+    // em.enemies[1].shape.rotation = 45.;
 
     let mut cam = Camera2D {
         target: center,
