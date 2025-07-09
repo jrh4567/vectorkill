@@ -9,8 +9,8 @@ pub(crate) enum ProjectileType {
 
 pub(crate) struct Projectile {
     projectile_type: ProjectileType,
-    shape: Shape,
-    damage: u32,
+    pub shape: Shape,
+    pub damage: u32,
     speed: f32,
     direction: Vec2,
 }
@@ -21,7 +21,7 @@ impl Projectile {
             projectile_type: proj_type,
             shape: Shape::new(position, 0, 3., 0.),
             damage: 10,
-            speed: 400.0,
+            speed: 700.0,
             direction,
         }
     }
@@ -35,7 +35,7 @@ impl Updatable for Projectile {
 
 impl Drawable for Projectile {
     fn draw(&self) {
-        self.shape.draw(BLUE);
-        draw_line(self.shape.center.x, self.shape.center.y, self.shape.center.x + self.direction.x * 10., self.shape.center.y + self.direction.y * 10., 2., RED);
+        self.shape.draw(PURPLE);
+        // draw_line(self.shape.center.x, self.shape.center.y, self.shape.center.x + self.direction.x * 10., self.shape.center.y + self.direction.y * 10., 2., RED);
     }
 }

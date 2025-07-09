@@ -7,14 +7,14 @@ const DASH_DURATION: f32 = 0.2;
 const DASH_COOLDOWN: f32 = 0.7;
 
 pub(crate) struct Player {
-    shape: Shape,
+    pub shape: Shape,
     health: u32,
     max_health: u32,
     speed: f32,
     velocity: Vec2,
     acceleration: f32,
     friction: f32,
-    projectiles: Vec<Projectile>,
+    pub projectiles: Vec<Projectile>,
     target: Vec2, // stores where the mouse is in world space vs the player
     dash_cooldown: f32,
     dash_cooldown_timer: f32,
@@ -55,6 +55,10 @@ impl Player {
         let rotvx = -(self.shape.center - mouse_pos).normalize();
         self.shape.rotation = rotvx.y.atan2(rotvx.x).to_degrees() + 90.;
         self.target = mouse_pos;
+    }
+
+    pub(crate) fn take_damage(&mut self, damage: u32) {
+        self.health = self.health.saturating_sub(damage);
     }
 }
 
@@ -159,9 +163,9 @@ impl Drawable for Player {
     fn draw(&self) {
         self.shape.draw(PURPLE);
 
-        let mouse_target = Shape::new(self.target, 0, 10., 0.);
-        mouse_target.draw(RED);
-        draw_line(self.shape.center.x, self.shape.center.y, self.target.x, self.target.y, 2., RED);
+        // let mouse_target = Shape::new(self.target, 0, 10., 0.);
+        // mouse_target.draw(RED);
+        // draw_line(self.shape.center.x, self.shape.center.y, self.target.x, self.target.y, 2., RED);
 
         // Draw projectiles
         for projectile in &self.projectiles {

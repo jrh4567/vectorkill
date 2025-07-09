@@ -11,8 +11,8 @@ pub(crate) enum EnemyType {
 
 pub(crate) struct Enemy {
     enemy_type: EnemyType,
-    shape: Shape,
-    health: u32,
+    pub shape: Shape,
+    pub health: u32,
     max_health: u32,
     speed: f32,
     target: Option<Vec2>,
@@ -46,6 +46,10 @@ impl Enemy {
 
     pub fn update_target(&mut self, target: Option<Vec2>) {
         self.target = target;
+    }
+
+    pub fn take_damage(&mut self, damage: u32) {
+        self.health = self.health.saturating_sub(damage);
     }
 }
 

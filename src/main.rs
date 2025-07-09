@@ -5,7 +5,7 @@ mod entity_manager;
 mod player;
 mod enemy;
 mod projectile;
-use entity_manager::{Updatable, Drawable};
+use entity_manager::{EntityManager, Updatable, Drawable};
 use player::{Player};
 use enemy::{Enemy, EnemyType};
 use vk_shape::Shape;
@@ -34,9 +34,14 @@ async fn main() {
     let s1 = Shape::new(center, 5, 100., 0.);
     let s2 = Shape::new(center, 0, 25., 0.);
 
-    let mut player = Player::new(center, 100, PLAYER_SPEED);
 
-    let mut test_enemy = Enemy::new(EnemyType::Basic, Vec2::new(125., 125.));
+    // let mut player = Player::new(center, 100, PLAYER_SPEED);
+
+    let mut em = EntityManager::new(Player::new(center, 100, PLAYER_SPEED));
+
+    let test_enemy = Enemy::new(EnemyType::Basic, Vec2::new(125., 125.));
+
+    em.add_enemy(test_enemy);
 
     let mut cam = Camera2D {
         target: center,
@@ -50,7 +55,7 @@ async fn main() {
     let mut mouse_pos: Vec2;
 
     loop {
-        cam.target = player.get_pos();
+        cam.target = em.player.get_pos();
         set_camera(&cam);
         clear_background(BLANK);
 
@@ -60,30 +65,11 @@ async fn main() {
         }
 
         // Drawing to world space
-
-        //set_camera(&Camera2D::default());
-
-        mouse_pos = {
-            let mpos = mouse_position();
-            let mv = Vec2 {
-                x: mpos.0,
-                y: mpos.1,
-            };
-            cam.screen_to_world(mv)
-        };
-
-        player.update_angle(mouse_pos);
-        player.update(get_frame_time());
-
-        // test_enemy.update_target(Some(player.get_pos()));
-        // test_enemy.update(get_frame_time());
-
         s1.draw(BLUE);
         s2.draw(BLACK);
 
-        player.draw();
-
-        test_enemy.draw();
+        em.update_all(&cam);
+        em.draw_all();
 
         set_default_camera(); // Drawing to screen space
 

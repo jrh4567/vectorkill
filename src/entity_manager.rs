@@ -7,7 +7,7 @@
 // _wait, am I just building an ECS?_
 
 use macroquad::prelude::*;
-use crate::vk_shape;
+use crate::{enemy::Enemy, player::Player, vk_shape};
 
 pub(crate) trait Updatable {
     fn update(&mut self, delta: f32);
@@ -17,9 +17,90 @@ pub(crate) trait Drawable {
     fn draw(&self);
 }
 
-pub(crate) struct EntityManger {
+pub(crate) struct EntityManager {
     entities: Vec<Box<dyn Updatable>>,
+    enemies: Vec<Enemy>,
+    pub player: Player,
+}
 
+impl EntityManager {
+    pub(crate) fn new(player: Player) -> Self {
+        Self {
+            entities: Vec::new(),
+            enemies: Vec::new(),
+            player,
+        }
+    }
+
+    pub(crate) fn add_entity(&mut self, entity: Box<dyn Updatable>) {
+        self.entities.push(entity);
+    }
+
+    pub(crate) fn add_enemy(&mut self, enemy: Enemy) {
+        self.enemies.push(enemy);
+    }
+
+    pub(crate) fn update_all(&mut self, cam: &Camera2D) {
+        let delta: f32 = get_frame_time();
+
+        let mouse_pos = {
+            let mpos = mouse_position();
+            let mv = Vec2 {
+                x: mpos.0,
+                y: mpos.1,
+            };
+            cam.screen_to_world(mv)
+        };
+
+        self.player.update_angle(mouse_pos);
+        self.player.update(delta);
+
+        // Do enemy updates
+        let mut new_enemies = Vec::with_capacity(self.enemies.len());
+        for mut e in self.enemies.drain(..) {
+            let mut is_alive = true;
+
+            // Check collison with projectiles
+            // Remove projectiles that collide, and apply damage
+            self.player.projectiles.retain(|p| {
+                if is_alive && e.shape.is_colliding(&p.shape) {
+                    e.take_damage(p.damage);
+                    if e.health <= 0 {
+                        is_alive = false;
+                    }
+                    false // remove projectile
+                } else {
+                    true // keep projectile
+                }
+            });
+
+            // Check collision with player
+            if is_alive && e.shape.is_colliding(&self.player.shape) {
+                self.player.take_damage(e.health);
+                is_alive = false;
+            }
+
+            if is_alive {
+                // if it survived, give it updates and move it along
+                e.update_target(Some(self.player.get_pos()));
+                e.update(delta);
+                new_enemies.push(e);
+            } else {
+                // optionally do something with the defeated enemy
+                // e.g., self.score += e.points;
+            }
+        }
+
+        self.enemies = new_enemies;
+    }
+
+    pub(crate) fn draw_all(&self) {
+        self.player.draw();
+
+        for e in self.enemies.iter() {
+            e.draw();
+        }
+    }
 }
 
 // struct QTNode {
