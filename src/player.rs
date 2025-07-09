@@ -1,5 +1,6 @@
 use macroquad::prelude::*;
-use crate::{entity::Updatable, entity::Drawable, vk_shape::Shape};
+use crate::{entity_manager::Updatable, entity_manager::Drawable, vk_shape::Shape};
+use crate::projectile::{Projectile, ProjectileType};
 
 const DASH_MULTIPLIER: f32 = 3.3;
 const DASH_DURATION: f32 = 0.2;
@@ -13,6 +14,8 @@ pub(crate) struct Player {
     velocity: Vec2,
     acceleration: f32,
     friction: f32,
+    projectiles: Vec<Projectile>,
+    target: Vec2, // stores where the mouse is in world space vs the player
     dash_cooldown: f32,
     dash_cooldown_timer: f32,
     dashing_since: f32,
@@ -35,6 +38,8 @@ impl Player {
             velocity: Vec2::ZERO,
             acceleration: 1000.0, // pixels per second squared
             friction: 0.85, // velocity multiplier for deceleration
+            projectiles: Vec::new(),
+            target: Vec2::ZERO,
             dash_cooldown: DASH_COOLDOWN,
             dash_cooldown_timer: 0.0,
             dashing_since: 0.0,
@@ -45,9 +50,11 @@ impl Player {
         self.shape.center
     }
 
+    // Takes in the mouse position in world space and updates fields
     pub(crate) fn update_angle(&mut self, mouse_pos: Vec2) {
         let rotvx = -(self.shape.center - mouse_pos).normalize();
         self.shape.rotation = rotvx.y.atan2(rotvx.x).to_degrees() + 90.;
+        self.target = mouse_pos;
     }
 }
 
@@ -77,6 +84,16 @@ impl Updatable for Player {
         }
         if is_key_down(KeyCode::A) {
             input_direction.x -= 1.0;
+        }
+
+        // Left click attacks
+        if is_mouse_button_pressed(MouseButton::Left) {
+            let norm = -(self.shape.center - self.target).normalize();
+            // let vel = Vec2 {
+            //     x: norm.x * speed,
+            //     y: norm.y * speed,
+            // };
+            self.projectiles.push(Projectile::new(ProjectileType::PlayerBasic, self.shape.center, norm));
         }
 
         // Handle dash input
@@ -130,11 +147,25 @@ impl Updatable for Player {
 
         // Update position based on velocity
         self.shape.center += self.velocity * delta;
+
+        // Update projectiles
+        for projectile in &mut self.projectiles {
+            projectile.update(delta);
+        }
     }
 }
 
 impl Drawable for Player {
     fn draw(&self) {
         self.shape.draw(PURPLE);
+
+        let mouse_target = Shape::new(self.target, 0, 10., 0.);
+        mouse_target.draw(RED);
+        draw_line(self.shape.center.x, self.shape.center.y, self.target.x, self.target.y, 2., RED);
+
+        // Draw projectiles
+        for projectile in &self.projectiles {
+            projectile.draw();
+        }
     }
 }

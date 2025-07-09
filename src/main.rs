@@ -1,14 +1,17 @@
 use macroquad::prelude::*;
 mod vk_shape;
 mod action;
-mod entity;
+mod entity_manager;
 mod player;
 mod enemy;
 mod projectile;
-use entity::{Entity, EntityClass, Updatable, Drawable};
+use entity_manager::{Updatable, Drawable};
 use player::{Player};
 use enemy::{Enemy, EnemyType};
 use vk_shape::Shape;
+
+#[cfg(test)]
+mod vk_shape_tests;
 
 const PLAYER_SPEED: f32 = 200.;
 
@@ -72,8 +75,8 @@ async fn main() {
         player.update_angle(mouse_pos);
         player.update(get_frame_time());
 
-        test_enemy.update_target(Some(player.get_pos()));
-        test_enemy.update(get_frame_time());
+        // test_enemy.update_target(Some(player.get_pos()));
+        // test_enemy.update(get_frame_time());
 
         s1.draw(BLUE);
         s2.draw(BLACK);

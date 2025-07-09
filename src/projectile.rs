@@ -1,0 +1,41 @@
+// Lightweight projectile class for player and enemies
+
+use macroquad::prelude::*;
+use crate::{entity_manager::Updatable, entity_manager::Drawable, vk_shape::Shape};
+
+pub(crate) enum ProjectileType {
+    PlayerBasic
+}
+
+pub(crate) struct Projectile {
+    projectile_type: ProjectileType,
+    shape: Shape,
+    damage: u32,
+    speed: f32,
+    direction: Vec2,
+}
+
+impl Projectile {
+    pub(crate) fn new(proj_type: ProjectileType, position: Vec2, direction: Vec2) -> Projectile {
+        Projectile {
+            projectile_type: proj_type,
+            shape: Shape::new(position, 0, 3., 0.),
+            damage: 10,
+            speed: 400.0,
+            direction,
+        }
+    }
+}
+
+impl Updatable for Projectile {
+    fn update(&mut self, delta: f32) {
+        self.shape.center += self.direction * self.speed * delta;
+    }
+}
+
+impl Drawable for Projectile {
+    fn draw(&self) {
+        self.shape.draw(BLUE);
+        draw_line(self.shape.center.x, self.shape.center.y, self.shape.center.x + self.direction.x * 10., self.shape.center.y + self.direction.y * 10., 2., RED);
+    }
+}

@@ -2,7 +2,7 @@
 // dynamically, pulling in enemy configs from a yaml file, but they will just be hardcoded for now.
 
 use macroquad::prelude::*;
-use crate::{entity::Updatable, entity::Drawable, vk_shape::Shape};
+use crate::{entity_manager::Updatable, entity_manager::Drawable, vk_shape::Shape};
 
 pub(crate) enum EnemyType {
     Basic,
