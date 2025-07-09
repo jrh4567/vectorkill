@@ -19,7 +19,7 @@ pub(crate) trait Drawable {
 
 pub(crate) struct EntityManager {
     entities: Vec<Box<dyn Updatable>>,
-    enemies: Vec<Enemy>,
+    pub enemies: Vec<Enemy>,
     pub player: Player,
 }
 
@@ -95,11 +95,12 @@ impl EntityManager {
     }
 
     pub(crate) fn draw_all(&self) {
-        self.player.draw();
 
         for e in self.enemies.iter() {
             e.draw();
         }
+
+        self.player.draw();
     }
 }
 

@@ -1,4 +1,6 @@
 use macroquad::prelude::*;
+use std::collections::HashSet;
+
 mod vk_shape;
 mod action;
 mod entity_manager;
@@ -42,6 +44,9 @@ async fn main() {
     let test_enemy = Enemy::new(EnemyType::Basic, Vec2::new(125., 125.));
 
     em.add_enemy(test_enemy);
+    em.add_enemy(Enemy::new(EnemyType::TestTarget, Vec2::new(300., 300.)));
+    em.add_enemy(Enemy::new(EnemyType::TestTarget, Vec2::new(700., 300.)));
+    em.enemies[1].shape.rotation = 45.;
 
     let mut cam = Camera2D {
         target: center,
@@ -52,10 +57,11 @@ async fn main() {
         ..Default::default()
     };
 
-    let mut mouse_pos: Vec2;
+    // let mut mouse_pos: Vec2;
 
     loop {
         cam.target = em.player.get_pos();
+        // cam.target = Vec2::ZERO;
         set_camera(&cam);
         clear_background(BLANK);
 
@@ -71,6 +77,9 @@ async fn main() {
         em.update_all(&cam);
         em.draw_all();
 
+        // draw_test_circle_polygon_collision();
+        // test_player_square_collision();
+
         set_default_camera(); // Drawing to screen space
 
         draw_text(
@@ -79,10 +88,104 @@ async fn main() {
                 fps = get_fps(),
             ).as_str(),
             0.,
-            16.,
+            25.,
             32.,
             GRAY,
         );
+
+        draw_text(
+            format!(
+                "{h}/{hmax}",
+                h = em.player.health,
+                hmax = em.player.max_health,
+            ).as_str(),
+            200.,
+            25.,
+            32.,
+            PURPLE,
+        );
+
         next_frame().await
+    }
+}
+
+fn draw_test_circle_polygon_collision() {
+    // Create a square (4 sides) centered at (0,0) with radius 20
+    let square = Shape::new(Vec2::new(0.0, 0.0), 4, 20.0, 45.0);
+	square.draw_lines(RED);
+
+    // Circle inside the square
+    let circle_inside = Shape::new(Vec2::new(0.0, 0.0), 0, 10.0, 0.0);
+    // assert!(circle_inside.is_colliding(&square), "Circle inside square should collide");
+	circle_inside.draw_lines(GREEN);
+
+    // Circle near the edge
+    let circle_near = Shape::new(Vec2::new(20.0, 0.0), 0, 10.0, 0.0);
+    // assert!(circle_near.is_colliding(&square), "Circle near edge should collide");
+	circle_near.draw_lines(GREEN);
+
+    let circle_near_2 = Shape::new(Vec2::new(21.0, 0.0), 0, 10.0, 0.0);
+    // assert!(!circle_near_2.is_colliding(&square), "Circle near edge should not collide");
+	circle_near_2.draw_lines(GREEN);
+
+    let circle_near_3 = Shape::new(Vec2::new(19.0, 0.0), 0, 10.0, 0.0);
+    // assert!(circle_near_3.is_colliding(&square), "Circle near edge should collide");
+	circle_near_3.draw_lines(GREEN);
+
+    // Circle far away
+    let circle_far = Shape::new(Vec2::new(50.0, 0.0), 0, 10.0, 0.0);
+    // assert!(!circle_far.is_colliding(&square), "Circle far away should not collide");
+	circle_far.draw_lines(GREEN);
+
+
+	let square1 = Shape::new(Vec2::new(0.0, 50.0), 4, 20.0, 45.0);
+    let square2 = Shape::new(Vec2::new(10.0, 50.0), 4, 20.0, 45.0);
+    square1.draw_lines(RED);
+    square2.draw_lines(RED);
+    // Create two non-overlapping squares
+    let square3 = Shape::new(Vec2::new(50.0, 50.0), 4, 20.0, 45.0);
+    square3.draw_lines(RED);
+}
+
+fn test_player_square_collision() {
+    // generate a grid of squares
+    let mut sqs: Vec<Shape> = Vec::new();
+    let n = 7;
+    let sq_size = 10;
+    let pad = 5;
+    for i in 0..n {
+        for j in 0..n {
+            sqs.push(Shape::new(Vec2::new((i * (sq_size + pad)) as f32, (j * (sq_size + pad)) as f32), 4, (sq_size as f32), 45.));
+        }
+    }
+
+    let player = Player::new(Vec2::new(((n-1) * (sq_size + pad)) as f32 / 2., ((n-1) * (sq_size + pad)) as f32 / 2.), 100, 0.);
+
+    let intersections: HashSet<usize> = HashSet::from([9, 16, 23, 30, 17, 24, 31, 38, 11, 18, 25]);
+
+    // for (i,s) in sqs.iter().enumerate() {
+    //     if intersections.contains(&i) {
+    //         assert!(s.is_colliding(&player.shape), "Box {} isn't colliding and should be", i)
+    //     } else {
+    //         assert!(!s.is_colliding(&player.shape), "Box {} is colliding and shouldn't be", i)
+    //     }
+    // }
+
+    player.draw();
+    for (i,s) in sqs.iter().enumerate() {
+        if intersections.contains(&i) {
+            if s.is_colliding(&player.shape) {
+                s.draw_lines(GREEN);
+            } else {
+                s.draw_lines(ORANGE);
+            }
+        } else {
+            if !s.is_colliding(&player.shape) {
+                s.draw_lines(RED);
+            } else {
+                s.draw_lines(ORANGE);
+            }
+        }
+        draw_text(format!("{}",i).as_str(), s.center.x - (sq_size as f32 / 2.), s.center.y, 8., RED);
     }
 }

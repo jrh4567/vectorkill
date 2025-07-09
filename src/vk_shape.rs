@@ -1,12 +1,9 @@
 use macroquad::prelude::*;
 use std::f64::consts::PI;
-// struct Vertex {
-//     point: Vec2,
-// }
 
 pub(crate) struct Shape { // perhaps the center vec2 should be moved to player, and then draw() would take it as a parameter
-    verticies: Vec<Vec2>,
-    num_sides: i8,
+    pub verticies: Vec<Vec2>,
+    pub num_sides: i8,
     pub center: Vec2,
     pub rotation: f32,
     size: f32,
@@ -79,16 +76,22 @@ impl Shape {
         }
 
         // Both are polygons: use SAT
-        let axes = self.get_axes();
-        let other_axes = other.get_axes();
+        let self_vertices = self.get_vertices();
+        for p in &self_vertices { draw_circle(p.x, p.y, 2., GREEN); }
+        let other_vertices = other.get_vertices();
+        for p in &other_vertices { draw_circle(p.x, p.y, 2., GREEN); }
+
+        let axes = get_polygon_axes(&self_vertices);
+        let other_axes = get_polygon_axes(&other_vertices);
         let all_axes: Vec<Vec2> = [axes, other_axes].concat();
 
         for axis in all_axes {
-            let (min_a, max_a) = project_shape(self, &axis);
-            let (min_b, max_b) = project_shape(other, &axis);
+            let normalized_axis = axis.normalize();
+            let (min_a, max_a) = project_vertices(&self_vertices, &normalized_axis);
+            let (min_b, max_b) = project_vertices(&other_vertices, &normalized_axis);
 
             // check if the intervals overlap
-            if !(max_a >= min_b && max_b >= min_a) {
+            if max_a < min_b || max_b < min_a {
                 return false;
             }
         }
@@ -96,26 +99,45 @@ impl Shape {
         true
     }
 
-    fn get_axes(&self) -> Vec<Vec2> {
-        let mut axes = Vec::new();
-        let vertices = &self.verticies;
-        if vertices.len() < 3 {
-            return axes;
+    // Necessary so that player gets sized properly
+    pub(crate) fn get_vertices(&self) -> Vec<Vec2> {
+        if self.num_sides == 0 {
+            // For circles, return empty as they use a different collision method
+            return Vec::new();
         }
-        let n = vertices.len();
-        for i in 0..n {
-            let v0 = vertices[i];
-            let v1 = vertices[(i + 1) % n];
-            let edge = v1 - v0;
-            let normal = Vec2::new(-edge.y, edge.x);
-            axes.push(normal);
+
+        if self.num_sides < 0 {
+            // Custom shape with pre-defined vertices
+            let rot_vx: Vec<Vec2> = self.verticies.iter()
+                .map(|&p| rotate_point(p, self.rotation.to_radians()))
+                .collect();
+
+            return rot_vx.iter()
+                .map(|&v| Vec2::new(
+                    v.x * self.size + self.center.x,
+                    v.y * self.size + self.center.y
+                ))
+                .collect();
         }
-        axes
+
+        // Regular polygon - use the existing vertices
+        // let rot_vx: Vec<Vec2> = self.verticies.iter().map(|&p| rotate_point(p, self.rotation.to_radians()) + self.center).collect();
+        // rot_vx
+
+        let mut verticies = vec![Vec2 { x: 0.0, y: 0.0 }; self.num_sides as usize];
+
+        let dtheta = (2. * PI) / (self.num_sides as f64);
+        for i in 0..(self.num_sides as usize) {
+            verticies[i] = Vec2 {
+                x: self.size * (self.rotation.to_radians() + (i as f32 * dtheta as f32)).cos() + self.center.x,
+                y: self.size * (self.rotation.to_radians() + (i as f32 * dtheta as f32)).sin() + self.center.y,
+            }
+        }
+        verticies
     }
 }
 
-fn project_shape(shape: &Shape, axis: &Vec2) -> (f32, f32) {
-    let vertices = &shape.verticies;
+fn project_vertices(vertices: &[Vec2], axis: &Vec2) -> (f32, f32) {
     let mut min_proj = f32::INFINITY;
     let mut max_proj = -f32::INFINITY;
 
@@ -128,29 +150,79 @@ fn project_shape(shape: &Shape, axis: &Vec2) -> (f32, f32) {
     (min_proj, max_proj)
 }
 
-fn check_circle_polygon_collision(circle: &Shape, polygon: &Shape) -> bool {
-    // Approximate polygon as circle
-    let center_dist = (circle.center - polygon.center).length();
-    if center_dist <= circle.size + polygon.size {
-        return true;
+fn get_polygon_axes(vertices: &[Vec2]) -> Vec<Vec2> {
+    let mut axes = Vec::new();
+    if vertices.len() < 3 {
+        return axes;
     }
-
-    // Check more accurately
-    let center = circle.center;
-    let mut min_dist = f32::INFINITY;
-    let vertices = &polygon.verticies;
     let n = vertices.len();
-
     for i in 0..n {
         let v0 = vertices[i];
         let v1 = vertices[(i + 1) % n];
         let edge = v1 - v0;
         let normal = Vec2::new(-edge.y, edge.x);
-        let dist = (v0 - center).dot(normal) / normal.length();
-        min_dist = min_dist.min(dist.abs());
+        axes.push(normal);
+    }
+    axes
+}
+
+fn check_circle_polygon_collision(circle: &Shape, polygon: &Shape) -> bool {
+    let circle_center = circle.center;
+    let circle_radius = circle.size;
+    let polygon_vertices = polygon.get_vertices();
+
+    // First check if circle center is inside polygon
+    if point_in_polygon(circle_center, &polygon_vertices) {
+        return true;
     }
 
-    min_dist <= circle.size
+    // Check distance from circle center to each edge of the polygon
+    for i in 0..polygon_vertices.len() {
+        let v0 = polygon_vertices[i];
+        let v1 = polygon_vertices[(i + 1) % polygon_vertices.len()];
+
+        let distance = distance_point_to_line_segment(circle_center, v0, v1);
+        if distance <= circle_radius {
+            return true;
+        }
+    }
+
+    false
+}
+
+pub(crate) fn point_in_polygon(point: Vec2, vertices: &[Vec2]) -> bool {
+    let mut inside = false;
+    let n = vertices.len();
+
+    for i in 0..n {
+        let j = (i + 1) % n;
+        let vi = vertices[i];
+        let vj = vertices[j];
+
+        if ((vi.y > point.y) != (vj.y > point.y)) &&
+           (point.x < (vj.x - vi.x) * (point.y - vi.y) / (vj.y - vi.y) + vi.x) {
+            inside = !inside;
+        }
+    }
+
+    inside
+}
+
+fn distance_point_to_line_segment(point: Vec2, line_start: Vec2, line_end: Vec2) -> f32 {
+    let line_vec = line_end - line_start;
+    let point_vec = point - line_start;
+
+    let line_length_squared = line_vec.dot(line_vec);
+
+    if line_length_squared == 0.0 {
+        // Line segment is actually a point
+        return (point - line_start).length();
+    }
+
+    let t = (point_vec.dot(line_vec) / line_length_squared).clamp(0.0, 1.0);
+    let projection = line_start + line_vec * t;
+
+    (point - projection).length()
 }
 
 fn rotate_point(p: Vec2, angle_rad: f32) -> Vec2 {
@@ -215,7 +287,7 @@ impl Shape {
             let rot_vx: Vec<Vec2> = self.verticies.iter().map(|&p| rotate_point(p, self.rotation.to_radians())).collect();
 
             for i in 0..rot_vx.len() {
-                let v2: Vec2 = if (i < rot_vx.len()-1) {rot_vx[i+1]} else {rot_vx[0]};
+                let v2: Vec2 = if i < rot_vx.len()-1 {rot_vx[i+1]} else {rot_vx[0]};
                 draw_line(
                         rot_vx[i].x * self.size + self.center.x,
                         rot_vx[i].y * self.size + self.center.y,

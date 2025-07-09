@@ -7,6 +7,7 @@ use crate::{entity_manager::Updatable, entity_manager::Drawable, vk_shape::Shape
 pub(crate) enum EnemyType {
     Basic,
     Spawner,
+    TestTarget,
 }
 
 pub(crate) struct Enemy {
@@ -40,6 +41,16 @@ impl Enemy {
                     speed: 100.,
                     target: None,
                 }
+            },
+            EnemyType::TestTarget => { //temporary
+                Enemy {
+                    enemy_type,
+                    shape: Shape::new(position, 4, 100., 0.),
+                    health: 500,
+                    max_health: 500,
+                    speed: 0.,
+                    target: None,
+                }
             }
         }
     }
@@ -56,16 +67,31 @@ impl Enemy {
 impl Updatable for Enemy {
     fn update(&mut self, delta: f32) {
         //TODO: add color and size scaling
-        if let Some(target) = self.target {
-            let direction = (target - self.shape.center).normalize();
-            self.shape.center += direction * self.speed * delta;
-            self.shape.rotation = direction.y.atan2(direction.x).to_degrees() + 45.;
+        match self.enemy_type {
+            EnemyType::Basic => {
+                if let Some(target) = self.target {
+                    let direction = (target - self.shape.center).normalize();
+                    self.shape.center += direction * self.speed * delta;
+                    self.shape.rotation = direction.y.atan2(direction.x).to_degrees() + 45.;
+                }
+            }
+            EnemyType::Spawner => {
+                if let Some(target) = self.target {
+                    let direction = (target - self.shape.center).normalize();
+                    self.shape.center += direction * self.speed * delta;
+                    self.shape.rotation = direction.y.atan2(direction.x).to_degrees() + 45.;
+                }
+            }
+            EnemyType::TestTarget => {
+                // Do nothing
+            }
         }
     }
 }
 
 impl Drawable for Enemy {
     fn draw(&self) {
-        self.shape.draw(RED);
+        self.shape.draw_lines(RED);
+        draw_text(&format!("{}", self.health), self.shape.center.x - 7., self.shape.center.y + 10., 20., RED);
     }
 }

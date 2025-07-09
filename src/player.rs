@@ -8,8 +8,8 @@ const DASH_COOLDOWN: f32 = 0.7;
 
 pub(crate) struct Player {
     pub shape: Shape,
-    health: u32,
-    max_health: u32,
+    pub health: u32,
+    pub max_health: u32,
     speed: f32,
     velocity: Vec2,
     acceleration: f32,
