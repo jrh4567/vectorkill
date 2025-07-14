@@ -32,8 +32,8 @@ impl Projectile {
         Projectile {
             projectile_type: proj_type,
             shape: Shape::new(position, 0, 3., 0.),
-            damage: 10,
-            speed: 700.0,
+            damage,
+            speed,
             direction,
         }
     }

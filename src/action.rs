@@ -25,16 +25,16 @@ impl Action {
                 damage: 10,
                 speed: 700.,
                 projectile_ct: 1,
-                cd: 0.5,
+                cd: 0.3,
                 cd_reset: 0.5,
             },
             ActionType::SpreadAttack => Action {
                 action_type,
-                damage: 2,
+                damage: 5,
                 speed: 600.,
                 projectile_ct: 7,
-                cd: 1.0,
-                cd_reset: 1.0,
+                cd: 0.7,
+                cd_reset: 0.7,
             }
         }
     }

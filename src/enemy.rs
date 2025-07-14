@@ -2,11 +2,14 @@
 // dynamically, pulling in enemy configs from a yaml file, but they will just be hardcoded for now.
 
 use macroquad::prelude::*;
-use crate::{entity_manager::Updatable, entity_manager::Drawable, vk_shape::Shape};
+use crate::{entity_manager::{Drawable, Updatable}, vk_shape::Shape};
 
 pub(crate) enum EnemyType {
     Basic,
-    Spawner,
+    Spawner {
+        spawn_cd: f32,
+        spawn_cd_max: f32,
+    },
     TestTarget,
 }
 
@@ -32,17 +35,18 @@ impl Enemy {
                     target: None,
                 }
             }
-            EnemyType::Spawner => { //temporary
+            EnemyType::Spawner { spawn_cd, spawn_cd_max } => { // this is weird syntax. idk if i like this.
+                // Don't use this!
                 Enemy {
-                    enemy_type,
-                    shape: Shape::new(position, 5, 100., 0.),
-                    health: 50,
-                    max_health: 50,
+                    enemy_type: EnemyType::Spawner { spawn_cd: 5., spawn_cd_max: 5. },
+                    shape: Shape::new(position, 4, 50., 0.),
+                    health: 150,
+                    max_health: 150,
                     speed: 100.,
                     target: None,
                 }
             },
-            EnemyType::TestTarget => { //temporary
+            EnemyType::TestTarget => { //"temporary"
                 Enemy {
                     enemy_type,
                     shape: Shape::new(position, 4, 100., 0.),
@@ -55,12 +59,34 @@ impl Enemy {
         }
     }
 
+    pub fn new_spawner(position: Vec2) -> Self {
+        Enemy {
+            enemy_type: EnemyType::Spawner { spawn_cd: 5., spawn_cd_max: 5. },
+            shape: Shape::new(position, 4, 50., 0.),
+            health: 150,
+            max_health: 50,
+            speed: 0.,
+            target: None,
+        }
+    }
+
     pub fn update_target(&mut self, target: Option<Vec2>) {
         self.target = target;
     }
 
     pub fn take_damage(&mut self, damage: u32) {
         self.health = self.health.saturating_sub(damage);
+    }
+
+    pub fn check_spawn(&mut self) -> Option<Enemy> {
+        if let EnemyType::Spawner { ref mut spawn_cd, spawn_cd_max } = self.enemy_type {
+            if *spawn_cd <= 0. {
+                let new_enemy = Enemy::new(EnemyType::Basic, self.shape.center);
+                *spawn_cd = spawn_cd_max;
+                return Some(new_enemy);
+            }
+        }
+        None
     }
 }
 
@@ -75,11 +101,13 @@ impl Updatable for Enemy {
                     self.shape.rotation = direction.y.atan2(direction.x).to_degrees() + 45.;
                 }
             }
-            EnemyType::Spawner => {
-                if let Some(target) = self.target {
-                    let direction = (target - self.shape.center).normalize();
-                    self.shape.center += direction * self.speed * delta;
-                    self.shape.rotation = direction.y.atan2(direction.x).to_degrees() + 45.;
+            EnemyType::Spawner { ref mut spawn_cd, ref spawn_cd_max } => {
+                *spawn_cd -= delta;
+                // slightly inefficient, but not enough to matter
+                if *spawn_cd < spawn_cd_max/2. {
+                    self.shape.rotation = 0.
+                } else {
+                    self.shape.rotation = 45.
                 }
             }
             EnemyType::TestTarget => {

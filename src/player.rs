@@ -41,7 +41,7 @@ impl Player {
             acceleration: 1000.0, // pixels per second squared
             friction: 0.85, // velocity multiplier for deceleration
             projectiles: Vec::new(),
-            actions: vec![Action::new(ActionType::SpreadAttack)],
+            actions: vec![Action::new(ActionType::BasicAttack)],
             target: Vec2::ZERO,
             dash_cooldown: DASH_COOLDOWN,
             dash_cooldown_timer: 0.0,
