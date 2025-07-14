@@ -95,6 +95,17 @@ async fn main() {
 
         draw_text(
             format!(
+                "d: {d}",
+                d = get_frame_time(),
+            ).as_str(),
+            0.,
+            45.,
+            32.,
+            GRAY,
+        );
+
+        draw_text(
+            format!(
                 "{h}/{hmax}",
                 h = em.player.health,
                 hmax = em.player.max_health,
@@ -104,6 +115,22 @@ async fn main() {
             32.,
             PURPLE,
         );
+
+        draw_text(
+            format!(
+                "A1: {cd}",
+                cd = em.player.get_action_cd(),
+            ).as_str(),
+            200.,
+            50.,
+            32.,
+            PURPLE,
+        );
+
+        // draw_text(format!("i:\tx\ty\tdx\tdy\ts").as_str(), 10., 30., 10., RED);
+        // for (i, projectile) in em.player.projectiles.iter().enumerate() {
+        //     draw_text(format!("{}:\t{}\t{}\t{}\t{}\t{}", i, projectile.shape.center.x, projectile.shape.center.y, projectile.direction.x, projectile.direction.y, projectile.speed).as_str(), 10., (i*15+50) as f32, 10., RED);
+        // }
 
         next_frame().await
     }

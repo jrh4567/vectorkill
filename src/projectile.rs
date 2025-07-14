@@ -3,20 +3,32 @@
 use macroquad::prelude::*;
 use crate::{entity_manager::Updatable, entity_manager::Drawable, vk_shape::Shape};
 
+#[derive(Debug, Clone, PartialEq, Copy)]
 pub(crate) enum ProjectileType {
-    PlayerBasic
+    Player
 }
 
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Projectile {
     projectile_type: ProjectileType,
     pub shape: Shape,
     pub damage: u32,
-    speed: f32,
-    direction: Vec2,
+    pub speed: f32,
+    pub direction: Vec2,
 }
 
 impl Projectile {
     pub(crate) fn new(proj_type: ProjectileType, position: Vec2, direction: Vec2) -> Projectile {
+        Projectile {
+            projectile_type: proj_type,
+            shape: Shape::new(position, 0, 3., 0.),
+            damage: 10,
+            speed: 700.0,
+            direction,
+        }
+    }
+
+    pub(crate) fn new_custom(proj_type: ProjectileType, position: Vec2, direction: Vec2, damage: u32, speed: f32) -> Projectile {
         Projectile {
             projectile_type: proj_type,
             shape: Shape::new(position, 0, 3., 0.),

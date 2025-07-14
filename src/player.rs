@@ -1,6 +1,7 @@
 use macroquad::prelude::*;
 use crate::{entity_manager::Updatable, entity_manager::Drawable, vk_shape::Shape};
 use crate::projectile::{Projectile, ProjectileType};
+use crate::action::{ActionType, Action};
 
 const DASH_MULTIPLIER: f32 = 3.3;
 const DASH_DURATION: f32 = 0.2;
@@ -16,6 +17,7 @@ pub(crate) struct Player {
     friction: f32,
     pub projectiles: Vec<Projectile>,
     target: Vec2, // stores where the mouse is in world space vs the player
+    actions: Vec<Action>,
     dash_cooldown: f32,
     dash_cooldown_timer: f32,
     dashing_since: f32,
@@ -39,6 +41,7 @@ impl Player {
             acceleration: 1000.0, // pixels per second squared
             friction: 0.85, // velocity multiplier for deceleration
             projectiles: Vec::new(),
+            actions: vec![Action::new(ActionType::SpreadAttack)],
             target: Vec2::ZERO,
             dash_cooldown: DASH_COOLDOWN,
             dash_cooldown_timer: 0.0,
@@ -48,6 +51,10 @@ impl Player {
 
     pub(crate) fn get_pos(&self) -> Vec2 {
         self.shape.center
+    }
+
+    pub(crate) fn get_action_cd(&self) -> f32 {
+        self.actions[0].cd
     }
 
     // Takes in the mouse position in world space and updates fields
@@ -90,14 +97,17 @@ impl Updatable for Player {
             input_direction.x -= 1.0;
         }
 
+        // Handle action cooldowns
+        for a in self.actions.iter_mut() {
+            a.cd -= delta;
+        }
+
         // Left click attacks
         if is_mouse_button_pressed(MouseButton::Left) {
-            let norm = -(self.shape.center - self.target).normalize();
-            // let vel = Vec2 {
-            //     x: norm.x * speed,
-            //     y: norm.y * speed,
-            // };
-            self.projectiles.push(Projectile::new(ProjectileType::PlayerBasic, self.shape.center, norm));
+            // let norm = -(self.shape.center - self.target).normalize();
+            // self.projectiles.push(Projectile::new(ProjectileType::PlayerBasic, self.shape.center, norm));
+            let new_projectiles = self.actions[0].get_projectiles(self.shape.center, self.target, delta);
+            self.projectiles.extend(new_projectiles);
         }
 
         // Handle dash input
@@ -156,6 +166,10 @@ impl Updatable for Player {
         for projectile in &mut self.projectiles {
             projectile.update(delta);
         }
+        // Has to be done in two passes to appease borrow checker
+        self.projectiles.retain(|p| {
+            !((self.shape.center - p.shape.center).length() > 2000.)
+        });
     }
 }
 
@@ -168,8 +182,10 @@ impl Drawable for Player {
         // draw_line(self.shape.center.x, self.shape.center.y, self.target.x, self.target.y, 2., RED);
 
         // Draw projectiles
-        for projectile in &self.projectiles {
+        // draw_text(format!("i:\tx\ty\tdx\tdy\ts").as_str(), 10., 30., 10., RED);
+        for (i, projectile) in self.projectiles.iter().enumerate() {
             projectile.draw();
+            // draw_text(format!("{}:\t{}\t{}\t{}\t{}\t{}", i, projectile.shape.center.x, projectile.shape.center.y, projectile.direction.x, projectile.direction.y, projectile.speed).as_str(), 10., (i*25+50) as f32, 10., RED);
         }
     }
 }

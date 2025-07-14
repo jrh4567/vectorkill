@@ -1,6 +1,7 @@
 use macroquad::prelude::*;
 use std::f64::consts::PI;
 
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Shape { // perhaps the center vec2 should be moved to player, and then draw() would take it as a parameter
     pub verticies: Vec<Vec2>,
     pub num_sides: i8,
