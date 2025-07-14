@@ -20,10 +20,10 @@ const PLAYER_SPEED: f32 = 200.;
 fn vc_conf() -> Conf {
     Conf {
         window_title: "Vectorkill".to_owned(),
-        // window_width: 1920,
-        // window_height: 1080,
+        window_width: 1920,
+        window_height: 1080,
         high_dpi: true,
-        sample_count: 1,
+        sample_count: 2,
         ..Default::default()
     }
 }
