@@ -104,6 +104,7 @@ impl Updatable for Enemy {
             EnemyType::Spawner { ref mut spawn_cd, ref spawn_cd_max } => {
                 *spawn_cd -= delta;
                 // slightly inefficient, but not enough to matter
+                // TODO: make this an animation (will potentially require making the whole draw call an animation)
                 if *spawn_cd < spawn_cd_max/2. {
                     self.shape.rotation = 0.
                 } else {

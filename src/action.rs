@@ -10,6 +10,7 @@ pub enum ActionType {
 
 pub struct Action {
     action_type: ActionType,
+    pub name: &'static str,
     damage: u32,
     speed: f32,
     projectile_ct: u32,
@@ -22,14 +23,16 @@ impl Action {
         match action_type {
             ActionType::BasicAttack => Action {
                 action_type,
+                name: "Basic",
                 damage: 10,
-                speed: 700.,
+                speed: 750.,
                 projectile_ct: 1,
                 cd: 0.3,
-                cd_reset: 0.5,
+                cd_reset: 0.3,
             },
             ActionType::SpreadAttack => Action {
                 action_type,
+                name: "Spread",
                 damage: 5,
                 speed: 600.,
                 projectile_ct: 7,
@@ -56,14 +59,14 @@ impl Action {
             },
             ActionType::SpreadAttack => {
                 let polar_dir = cartesian_to_polar(dir); // assume it's (rho/length, theta/angle)
-                let spread = 0.05;
+                let spread = 0.07;
                 let mut projs: Vec<Projectile> = Vec::new();
                 for i in -(self.projectile_ct as i32)/2..(self.projectile_ct as i32)/2 {
                     projs.push(
                         Projectile::new_custom(
                             ProjectileType::Player,
                             position,
-                            polar_to_cartesian(polar_dir.x, polar_dir.y + (i as f32) * (spread + gen_range(-spread/2., spread/2.))),
+                            polar_to_cartesian(polar_dir.x, polar_dir.y + (i as f32) * (spread + gen_range(-spread/1.5, spread/1.5))),
                             self.damage,
                             self.speed,
                         ));

@@ -2,6 +2,7 @@ use macroquad::prelude::*;
 use crate::{entity_manager::Updatable, entity_manager::Drawable, vk_shape::Shape};
 use crate::projectile::{Projectile, ProjectileType};
 use crate::action::{ActionType, Action};
+use crate::FONT_ARGON_REG;
 
 const DASH_MULTIPLIER: f32 = 3.3;
 const DASH_DURATION: f32 = 0.2;
@@ -41,7 +42,7 @@ impl Player {
             acceleration: 1000.0, // pixels per second squared
             friction: 0.85, // velocity multiplier for deceleration
             projectiles: Vec::new(),
-            actions: vec![Action::new(ActionType::BasicAttack)],
+            actions: vec![Action::new(ActionType::BasicAttack), Action::new(ActionType::SpreadAttack)],
             target: Vec2::ZERO,
             dash_cooldown: DASH_COOLDOWN,
             dash_cooldown_timer: 0.0,
@@ -66,6 +67,35 @@ impl Player {
 
     pub(crate) fn take_damage(&mut self, damage: u32) {
         self.health = self.health.saturating_sub(damage);
+    }
+
+    pub(crate) fn draw_hud(&self, font: &Font, digit_font: &Font) {
+        let tp = TextParams {
+            font: Some(font),
+            font_size: 15,
+            color: PURPLE,
+            ..Default::default()
+        };
+
+        // TODO: animate health bar
+        draw_rectangle(5., 5., self.max_health as f32 * 2., 20., DARKGRAY);
+        draw_rectangle(5., 6., self.health as f32 * 2., 20., PURPLE);
+
+        draw_text_ex(
+            format!(
+                "{h}/{hmax}",
+                h = self.health,
+                hmax = self.max_health,
+            ).as_str(),
+            6.,
+            24.,
+            TextParams { font: Some(digit_font), font_size: 15, color: BLACK, ..Default::default() }
+        );
+
+        // Draw inventory
+        for (i, a) in self.actions.iter().enumerate() {
+            draw_text_ex(a.name, 5., 15. * (i as f32) + 45., tp.clone());
+        }
     }
 }
 
@@ -107,6 +137,12 @@ impl Updatable for Player {
             // let norm = -(self.shape.center - self.target).normalize();
             // self.projectiles.push(Projectile::new(ProjectileType::PlayerBasic, self.shape.center, norm));
             let new_projectiles = self.actions[0].get_projectiles(self.shape.center, self.target, delta);
+            self.projectiles.extend(new_projectiles);
+        }
+
+        // Right click attacks
+        if is_mouse_button_pressed(MouseButton::Right) {
+            let new_projectiles = self.actions[1].get_projectiles(self.shape.center, self.target, delta);
             self.projectiles.extend(new_projectiles);
         }
 

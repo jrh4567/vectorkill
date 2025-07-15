@@ -4,6 +4,9 @@ It'll probably be necessary to make Player and Enemy files, just to keep things 
 
 Entity.rs should probably be replaced with seperate Player and Enemy files, and then an EntityManager file to handle the update queue.
 
+The health bar label would probably look pretty cool in one of those 7-seg fonts.
+
+The enemies should drop little gold coins or xp orbs or something to pick up
 
 ## Collision Detection
 There are a couple of options here. We've got the classic O(n^2) trivial solution, implementing quadtrees, or somehow making my own spacial partitioning thing using hashmaps.
