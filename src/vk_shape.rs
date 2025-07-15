@@ -7,7 +7,7 @@ pub(crate) struct Shape { // perhaps the center vec2 should be moved to player, 
     pub num_sides: i8,
     pub center: Vec2,
     pub rotation: f32,
-    size: f32,
+    pub size: f32,
 }
 impl Shape {
     pub(crate) fn new(center: Vec2, sides: i8, size: f32, rotation: f32) -> Self {
