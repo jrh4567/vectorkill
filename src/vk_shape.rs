@@ -9,6 +9,7 @@ pub(crate) struct Shape { // perhaps the center vec2 should be moved to player, 
     pub rotation: f32,
     pub size: f32,
 }
+
 impl Shape {
     pub(crate) fn new(center: Vec2, sides: i8, size: f32, rotation: f32) -> Self {
         // put <sides> points <size> away from the center,
@@ -59,32 +60,54 @@ impl Shape {
     }
 
     pub(crate) fn is_colliding(&self, other: &Self) -> bool {
+        match self.is_colliding_mtv(other) {
+            Some(vec) => {
+                draw_line(self.center.x, self.center.y, self.center.x + vec.x, self.center.y + vec.y, 2., BLUE);
+                true
+            },
+            None => {false}
+        }
+    }
+
+    pub(crate) fn is_colliding_mtv(&self, other: &Self) -> Option<Vec2> {
         // Handle circle vs circle
         if self.num_sides == 0 && other.num_sides == 0 {
-            let distance = (self.center - other.center).length();
+            let distance_vector = other.center - self.center;
+            let distance = distance_vector.length();
             let sum_radii = self.size + other.size;
-            return distance < sum_radii;
+
+            if distance < sum_radii {
+                let overlap = sum_radii - distance;
+                if distance == 0.0 {
+                    // Centers are the same, return arbitrary direction
+                    return Some(Vec2::new(overlap, 0.0));
+                }
+                let mtv = distance_vector.normalize() * overlap;
+                return Some(mtv);
+            }
+            return None;
         }
 
         // Handle circle vs polygon
         if self.num_sides == 0 {
             // self is a circle, other is a polygon
-            return check_circle_polygon_collision(self, other);
+            return check_circle_polygon_collision_mtv(self, other);
         }
         if other.num_sides == 0 {
             // other is a circle, self is a polygon
-            return check_circle_polygon_collision(other, self);
+            return check_circle_polygon_collision_mtv(other, self).map(|mtv| -mtv);
         }
 
         // Both are polygons: use SAT
         let self_vertices = self.get_vertices();
-        // for p in &self_vertices { draw_circle(p.x, p.y, 2., GREEN); }
         let other_vertices = other.get_vertices();
-        // for p in &other_vertices { draw_circle(p.x, p.y, 2., GREEN); }
 
         let axes = get_polygon_axes(&self_vertices);
         let other_axes = get_polygon_axes(&other_vertices);
         let all_axes: Vec<Vec2> = [axes, other_axes].concat();
+
+        let mut min_overlap = f32::INFINITY;
+        let mut mtv_axis = Vec2::ZERO;
 
         for axis in all_axes {
             let normalized_axis = axis.normalize();
@@ -93,11 +116,25 @@ impl Shape {
 
             // check if the intervals overlap
             if max_a < min_b || max_b < min_a {
-                return false;
+                return None; // No collision
+            }
+
+            // Calculate overlap
+            let overlap = (max_a.min(max_b) - min_a.max(min_b)).abs();
+
+            if overlap < min_overlap {
+                min_overlap = overlap;
+                mtv_axis = normalized_axis;
+
+                // Ensure MTV points from self to other
+                let center_diff = other.center - self.center;
+                if center_diff.dot(mtv_axis) < 0.0 {
+                    mtv_axis = -mtv_axis;
+                }
             }
         }
 
-        true
+        Some(mtv_axis * min_overlap)
     }
 
     // Necessary so that player gets sized properly,
@@ -168,28 +205,67 @@ fn get_polygon_axes(vertices: &[Vec2]) -> Vec<Vec2> {
     axes
 }
 
-fn check_circle_polygon_collision(circle: &Shape, polygon: &Shape) -> bool {
+fn check_circle_polygon_collision_mtv(circle: &Shape, polygon: &Shape) -> Option<Vec2> {
     let circle_center = circle.center;
     let circle_radius = circle.size;
     let polygon_vertices = polygon.get_vertices();
 
     // First check if circle center is inside polygon
     if point_in_polygon(circle_center, &polygon_vertices) {
-        return true;
+        // Find the closest edge and calculate MTV to push circle out
+        let mut min_distance = f32::INFINITY;
+        let mut closest_normal = Vec2::ZERO;
+
+        for i in 0..polygon_vertices.len() {
+            let v0 = polygon_vertices[i];
+            let v1 = polygon_vertices[(i + 1) % polygon_vertices.len()];
+            let edge = v1 - v0;
+            let normal = Vec2::new(-edge.y, edge.x).normalize();
+
+            // Distance from circle center to edge (signed)
+            let to_center = circle_center - v0;
+            let distance = to_center.dot(normal).abs();
+
+            if distance < min_distance {
+                min_distance = distance;
+                closest_normal = normal;
+                // Ensure normal points away from polygon center
+                let polygon_center = polygon.center;
+                let center_to_circle = circle_center - polygon_center;
+                if center_to_circle.dot(normal) < 0.0 {
+                    closest_normal = -normal;
+                }
+            }
+        }
+
+        let penetration = circle_radius + min_distance;
+        return Some(closest_normal * penetration);
     }
 
     // Check distance from circle center to each edge of the polygon
+    let mut min_distance = f32::INFINITY;
+    let mut closest_point = Vec2::ZERO;
+
     for i in 0..polygon_vertices.len() {
         let v0 = polygon_vertices[i];
         let v1 = polygon_vertices[(i + 1) % polygon_vertices.len()];
 
-        let distance = distance_point_to_line_segment(circle_center, v0, v1);
-        if distance <= circle_radius {
-            return true;
+        let closest_point_on_edge = closest_point_on_line_segment(circle_center, v0, v1);
+        let distance = (circle_center - closest_point_on_edge).length();
+
+        if distance < min_distance {
+            min_distance = distance;
+            closest_point = closest_point_on_edge;
         }
     }
 
-    false
+    if min_distance <= circle_radius {
+        let overlap = circle_radius - min_distance;
+        let direction = (circle_center - closest_point).normalize();
+        return Some(direction * overlap);
+    }
+
+    None
 }
 
 pub(crate) fn point_in_polygon(point: Vec2, vertices: &[Vec2]) -> bool {
@@ -227,6 +303,21 @@ fn distance_point_to_line_segment(point: Vec2, line_start: Vec2, line_end: Vec2)
     (point - projection).length()
 }
 
+fn closest_point_on_line_segment(point: Vec2, line_start: Vec2, line_end: Vec2) -> Vec2 {
+    let line_vec = line_end - line_start;
+    let point_vec = point - line_start;
+
+    let line_length_squared = line_vec.dot(line_vec);
+
+    if line_length_squared == 0.0 {
+        // Line segment is actually a point
+        return line_start;
+    }
+
+    let t = (point_vec.dot(line_vec) / line_length_squared).clamp(0.0, 1.0);
+    line_start + line_vec * t
+}
+
 fn rotate_point(p: Vec2, angle_rad: f32) -> Vec2 {
     let cos_theta = angle_rad.cos();
     let sin_theta = angle_rad.sin();
@@ -256,13 +347,13 @@ impl Shape {
                         y: rot_vx[next_i].y * self.size + self.center.y,
                     };
                     let center = self.center;
-
+                    // let mut newcolor = color;
+                    // newcolor.a = (i as f32 / rot_vx.len() as f32) * 0.7 + 0.3;
                     draw_triangle(center, v1, v2, color);
                 }
             }
             return;
         }
-
 
         match self.num_sides {
             0 => draw_circle(

@@ -8,6 +8,8 @@ The health bar label would probably look pretty cool in one of those 7-seg fonts
 
 The enemies should drop little gold coins or xp orbs or something to pick up
 
+I want to have robokill-style dungeon-crawler-esque levels
+
 ## Collision Detection
 There are a couple of options here. We've got the classic O(n^2) trivial solution, implementing quadtrees, or somehow making my own spacial partitioning thing using hashmaps.
 

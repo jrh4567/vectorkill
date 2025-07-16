@@ -178,4 +178,79 @@ mod tests {
         //     draw_text(format!("{}",i).as_str(), s.center.x - (sq_size as f32 / 2.), s.center.y, 8., RED);
         // }
     }
+
+    #[test]
+    fn test_mtv_functionality() {
+        // Test circle-circle MTV
+        let circle1 = Shape::new(Vec2::new(0.0, 0.0), 0, 10.0, 0.0);
+        let circle2 = Shape::new(Vec2::new(15.0, 0.0), 0, 10.0, 0.0);
+        
+        if let Some(mtv) = circle1.is_colliding_mtv(&circle2) {
+            // MTV should point from circle1 to circle2
+            assert!(mtv.x > 0.0, "MTV should point in positive X direction");
+            assert!(mtv.length() > 0.0, "MTV should have non-zero length");
+            // Overlap should be 20 - 15 = 5
+            assert!((mtv.length() - 5.0).abs() < 0.01, "MTV length should be approximately 5");
+        } else {
+            panic!("Circles should be colliding");
+        }
+
+        // Test non-colliding circles
+        let circle3 = Shape::new(Vec2::new(30.0, 0.0), 0, 10.0, 0.0);
+        assert!(circle1.is_colliding_mtv(&circle3).is_none(), "Non-colliding circles should return None");
+
+        // Test polygon-polygon MTV
+        let square1 = Shape::new(Vec2::new(0.0, 0.0), 4, 20.0, 0.0);
+        let square2 = Shape::new(Vec2::new(10.0, 0.0), 4, 20.0, 0.0);
+        
+        if let Some(mtv) = square1.is_colliding_mtv(&square2) {
+            assert!(mtv.length() > 0.0, "MTV should have non-zero length for overlapping squares");
+        } else {
+            panic!("Overlapping squares should be colliding");
+        }
+
+        // Test non-colliding polygons
+        let square3 = Shape::new(Vec2::new(50.0, 0.0), 4, 20.0, 0.0);
+        assert!(square1.is_colliding_mtv(&square3).is_none(), "Non-colliding squares should return None");
+    }
+
+    #[test]
+    fn test_mtv_comprehensive() {
+        // Test circle-polygon MTV
+        let circle = Shape::new(Vec2::new(0.0, 0.0), 0, 5.0, 0.0);
+        let square = Shape::new(Vec2::new(8.0, 0.0), 4, 10.0, 0.0);
+        
+        if let Some(mtv) = circle.is_colliding_mtv(&square) {
+            assert!(mtv.length() > 0.0, "Circle-polygon MTV should have non-zero length");
+        } else {
+            panic!("Circle and square should be colliding");
+        }
+
+        // Test MTV direction consistency
+        let circle1 = Shape::new(Vec2::new(0.0, 0.0), 0, 10.0, 0.0);
+        let circle2 = Shape::new(Vec2::new(5.0, 0.0), 0, 10.0, 0.0);
+        
+        if let Some(mtv12) = circle1.is_colliding_mtv(&circle2) {
+            if let Some(mtv21) = circle2.is_colliding_mtv(&circle1) {
+                // MTV should be opposite for symmetric collision
+                let dot_product = mtv12.dot(mtv21);
+                assert!(dot_product < 0.0, "MTV vectors should point in opposite directions");
+                assert!((mtv12.length() - mtv21.length()).abs() < 0.01, "MTV magnitudes should be equal");
+            } else {
+                panic!("Circle2 to Circle1 should also be colliding");
+            }
+        } else {
+            panic!("Circle1 to Circle2 should be colliding");
+        }
+
+        // Test edge case: same position circles
+        let circle_same1 = Shape::new(Vec2::new(0.0, 0.0), 0, 10.0, 0.0);
+        let circle_same2 = Shape::new(Vec2::new(0.0, 0.0), 0, 10.0, 0.0);
+        
+        if let Some(mtv) = circle_same1.is_colliding_mtv(&circle_same2) {
+            assert!(mtv.length() > 0.0, "Same position circles should have non-zero MTV");
+        } else {
+            panic!("Same position circles should be colliding");
+        }
+    }
 }

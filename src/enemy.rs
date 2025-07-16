@@ -78,8 +78,8 @@ impl Enemy {
     pub fn take_damage(&mut self, damage: u32) {
         self.health = self.health.saturating_sub(damage);
         if self.enemy_type == EnemyType::Basic {
-            self.shape.size = clamp((self.health as f32 / self.max_health as f32) * 37., 15., 37.);
-            self.speed = clamp(100. + (self.max_health as f32 - self.health as f32) * 2., 100., 300.);
+            self.shape.size = clamp((self.health as f32 / self.max_health as f32) * 37., 17., 37.);
+            self.speed = clamp(100. + (self.max_health as f32 - self.health as f32) * 2., 100., 400.);
         }
     }
 
@@ -97,9 +97,9 @@ impl Enemy {
 
 impl Updatable for Enemy {
     fn update(&mut self, delta: f32) {
-        //TODO: add color and size scaling
         match self.enemy_type {
             EnemyType::Basic => {
+                //TODO: This will need to become A* at some point to navigate around obstacles
                 if let Some(target) = self.target {
                     let direction = (target - self.shape.center).normalize();
                     self.shape.center += direction * self.speed * delta;

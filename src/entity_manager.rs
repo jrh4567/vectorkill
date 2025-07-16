@@ -7,7 +7,7 @@
 // _wait, am I just building an ECS?_
 
 use macroquad::prelude::*;
-use crate::{enemy::Enemy, player::Player, vk_shape};
+use crate::{enemy::Enemy, player::Player, wall::Wall};
 
 pub(crate) trait Updatable {
     fn update(&mut self, delta: f32);
@@ -18,7 +18,7 @@ pub(crate) trait Drawable {
 }
 
 pub(crate) struct EntityManager {
-    entities: Vec<Box<dyn Updatable>>,
+    pub walls: Vec<Wall>,
     pub enemies: Vec<Enemy>,
     pub player: Player,
 }
@@ -26,14 +26,14 @@ pub(crate) struct EntityManager {
 impl EntityManager {
     pub(crate) fn new(player: Player) -> Self {
         Self {
-            entities: Vec::new(),
+            walls: Vec::new(),
             enemies: Vec::new(),
             player,
         }
     }
 
-    pub(crate) fn add_entity(&mut self, entity: Box<dyn Updatable>) {
-        self.entities.push(entity);
+    pub(crate) fn add_wall(&mut self, wall: Wall) {
+        self.walls.push(wall);
     }
 
     pub(crate) fn add_enemy(&mut self, enemy: Enemy) {
@@ -58,7 +58,7 @@ impl EntityManager {
         // Do enemy updates
         let mut new_enemies = Vec::with_capacity(self.enemies.len());
         let mut spawned_enemies = Vec::new();
-        
+
         for mut e in self.enemies.drain(..) {
             let mut is_alive = true;
 
@@ -86,12 +86,19 @@ impl EntityManager {
                 // if it survived, give it updates and move it along
                 e.update_target(Some(self.player.get_pos()));
                 e.update(delta);
-                
+
+                // if it lived, check collision with walls
+                // man I really need a spacial partitioning algorithm this is getting excessive
+                for w in self.walls.iter() {
+                    let mtv = e.shape.is_colliding_mtv(&w.shape).unwrap_or(Vec2::ZERO);
+                    e.shape.center -= mtv;
+                }
+
                 // Check if this enemy should spawn more enemies
                 if let Some(new_enemy) = e.check_spawn() {
                     spawned_enemies.push(new_enemy);
                 }
-                
+
                 new_enemies.push(e);
             } else {
                 // optionally do something with the defeated enemy
@@ -101,12 +108,32 @@ impl EntityManager {
 
         self.enemies = new_enemies;
         self.enemies.extend(spawned_enemies);
+
+        // Check player and projectile wall collision
+        for w in self.walls.iter() {
+            let mtv = self.player.shape.is_colliding_mtv(&w.shape).unwrap_or(Vec2::ZERO);
+            self.player.shape.center -= mtv;
+        }
+
+        self.player.projectiles.retain(|p| {
+            for w in self.walls.iter() {
+                if p.shape.is_colliding(&w.shape) {
+                    return false; // Remove projectile if it collides with any wall
+                }
+            }
+            true // Keep projectile if it doesn't collide with any wall
+        });
+
     }
 
     pub(crate) fn draw_all(&self) {
 
         for e in self.enemies.iter() {
             e.draw();
+        }
+
+        for w in self.walls.iter() {
+            w.draw();
         }
 
         self.player.draw();
