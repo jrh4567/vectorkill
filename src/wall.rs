@@ -26,6 +26,18 @@ impl Wall {
             shape: Shape::new_vx(center, vx, 1., 0.)
         }
     }
+
+    /// creates four Walls with the specified external dimensions.
+    /// x,y are the top left corner, xidth, yeight, and thickness going inwards.
+    pub fn create_box(x: f32, y: f32, w: f32, h: f32, t: f32) -> Vec<Wall> {
+        vec![
+            Wall::new_rect(x, y, w, t),
+            Wall::new_rect(x, y, t, h),
+            Wall::new_rect(x + w - t, y, t, h),
+            Wall::new_rect(x, y + h - t, w, t),
+        ]
+
+    }
 }
 
 impl Drawable for Wall {

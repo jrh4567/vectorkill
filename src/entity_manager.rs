@@ -1,12 +1,10 @@
 // The entity manager will:
 // 1. Use the quadtree algo to spacially partiton world space, making it easier to
-// 2. Use the Seperating Axis Theo to check collisions between shapes
-// (though this will be implemented in vk_shape.rs)
-// 3. Provide a way to update and draw all entities, likely using the qt to figure out which
+// 2. Provide a way to update and draw all entities, likely using the qt to figure out which
 //    entity updates can be multithreaded bc there's no way they'll collide, surely.
 // _wait, am I just building an ECS?_
 
-use macroquad::prelude::*;
+use macroquad::{prelude::*};
 use crate::{enemy::Enemy, player::Player, wall::Wall};
 
 pub(crate) trait Updatable {
@@ -34,6 +32,12 @@ impl EntityManager {
 
     pub(crate) fn add_wall(&mut self, wall: Wall) {
         self.walls.push(wall);
+    }
+
+    pub(crate) fn add_walls(&mut self, walls: Vec<Wall>) {
+        for w in walls {
+            self.add_wall(w);
+        }
     }
 
     pub(crate) fn add_enemy(&mut self, enemy: Enemy) {
@@ -123,11 +127,9 @@ impl EntityManager {
             }
             true // Keep projectile if it doesn't collide with any wall
         });
-
     }
 
     pub(crate) fn draw_all(&self) {
-
         for e in self.enemies.iter() {
             e.draw();
         }

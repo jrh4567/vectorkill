@@ -1,5 +1,6 @@
-use macroquad::{prelude::*, window};
-use std::collections::HashSet;
+use std::fs::File;
+
+use macroquad::{file, prelude::*};
 
 mod vk_shape;
 mod action;
@@ -8,7 +9,8 @@ mod player;
 mod enemy;
 mod projectile;
 mod wall;
-use entity_manager::{EntityManager, Updatable, Drawable};
+mod map;
+use entity_manager::{EntityManager};
 use player::{Player};
 use enemy::{Enemy, EnemyType};
 use vk_shape::Shape;
@@ -47,8 +49,8 @@ async fn main() {
     let s1 = Shape::new(center, 5, 100., 0.);
     let s2 = Shape::new(center, 0, 25., 0.);
 
-
-    // let mut player = Player::new(center, 100, PLAYER_SPEED);
+    // file::set_pc_assets_folder("assets");
+    // let level1 = file::load_file("../map/level1").await.unwrap();
 
     let mut em = EntityManager::new(Player::new(center, 100, PLAYER_SPEED));
 
@@ -61,10 +63,7 @@ async fn main() {
     // em.enemies[1].shape.rotation = 45.;
 
     // Create "map"
-    em.add_wall(Wall::new_rect(0., 0., 1200., 5.));
-    em.add_wall(Wall::new_rect(1200., 0., 5., 700.));
-    em.add_wall(Wall::new_rect(0., 0., 5., 700.));
-    em.add_wall(Wall::new_rect(0., 700., 1205., 5.));
+    em.add_walls(Wall::create_box(0., 0., 1200., 700., 5.));
 
     let mut cam = Camera2D {
         target: center,

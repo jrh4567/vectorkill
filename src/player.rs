@@ -2,7 +2,6 @@ use macroquad::prelude::*;
 use crate::{entity_manager::Updatable, entity_manager::Drawable, vk_shape::Shape};
 use crate::projectile::{Projectile, ProjectileType};
 use crate::action::{ActionType, Action};
-use crate::FONT_ARGON_REG;
 
 const DASH_MULTIPLIER: f32 = 3.3;
 const DASH_DURATION: f32 = 0.2;
@@ -219,7 +218,7 @@ impl Drawable for Player {
 
         // Draw projectiles
         // draw_text(format!("i:\tx\ty\tdx\tdy\ts").as_str(), 10., 30., 10., RED);
-        for (i, projectile) in self.projectiles.iter().enumerate() {
+        for (_i, projectile) in self.projectiles.iter().enumerate() {
             projectile.draw();
             // draw_text(format!("{}:\t{}\t{}\t{}\t{}\t{}", i, projectile.shape.center.x, projectile.shape.center.y, projectile.direction.x, projectile.direction.y, projectile.speed).as_str(), 10., (i*25+50) as f32, 10., RED);
         }

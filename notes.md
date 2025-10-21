@@ -10,6 +10,8 @@ The enemies should drop little gold coins or xp orbs or something to pick up
 
 I want to have robokill-style dungeon-crawler-esque levels
 
+(10/21/25) it would be cool to have n++ style levels, where the theme can always change, and the screen/level stays still and only the player moves. I don't know if this would be more or less cool than how i'm doing it now. 
+
 ## Collision Detection
 There are a couple of options here. We've got the classic O(n^2) trivial solution, implementing quadtrees, or somehow making my own spacial partitioning thing using hashmaps.
 

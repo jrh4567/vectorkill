@@ -144,7 +144,7 @@ mod tests {
         let pad = 5;
         for i in 0..n {
             for j in 0..n {
-                sqs.push(Shape::new(Vec2::new((i * (sq_size + pad)) as f32, (j * (sq_size + pad)) as f32), 4, (sq_size as f32), 45.));
+                sqs.push(Shape::new(Vec2::new((i * (sq_size + pad)) as f32, (j * (sq_size + pad)) as f32), 4, sq_size as f32, 45.));
             }
         }
 
@@ -184,7 +184,7 @@ mod tests {
         // Test circle-circle MTV
         let circle1 = Shape::new(Vec2::new(0.0, 0.0), 0, 10.0, 0.0);
         let circle2 = Shape::new(Vec2::new(15.0, 0.0), 0, 10.0, 0.0);
-        
+
         if let Some(mtv) = circle1.is_colliding_mtv(&circle2) {
             // MTV should point from circle1 to circle2
             assert!(mtv.x > 0.0, "MTV should point in positive X direction");
@@ -202,7 +202,7 @@ mod tests {
         // Test polygon-polygon MTV
         let square1 = Shape::new(Vec2::new(0.0, 0.0), 4, 20.0, 0.0);
         let square2 = Shape::new(Vec2::new(10.0, 0.0), 4, 20.0, 0.0);
-        
+
         if let Some(mtv) = square1.is_colliding_mtv(&square2) {
             assert!(mtv.length() > 0.0, "MTV should have non-zero length for overlapping squares");
         } else {
@@ -219,7 +219,7 @@ mod tests {
         // Test circle-polygon MTV
         let circle = Shape::new(Vec2::new(0.0, 0.0), 0, 5.0, 0.0);
         let square = Shape::new(Vec2::new(8.0, 0.0), 4, 10.0, 0.0);
-        
+
         if let Some(mtv) = circle.is_colliding_mtv(&square) {
             assert!(mtv.length() > 0.0, "Circle-polygon MTV should have non-zero length");
         } else {
@@ -229,7 +229,7 @@ mod tests {
         // Test MTV direction consistency
         let circle1 = Shape::new(Vec2::new(0.0, 0.0), 0, 10.0, 0.0);
         let circle2 = Shape::new(Vec2::new(5.0, 0.0), 0, 10.0, 0.0);
-        
+
         if let Some(mtv12) = circle1.is_colliding_mtv(&circle2) {
             if let Some(mtv21) = circle2.is_colliding_mtv(&circle1) {
                 // MTV should be opposite for symmetric collision
@@ -246,7 +246,7 @@ mod tests {
         // Test edge case: same position circles
         let circle_same1 = Shape::new(Vec2::new(0.0, 0.0), 0, 10.0, 0.0);
         let circle_same2 = Shape::new(Vec2::new(0.0, 0.0), 0, 10.0, 0.0);
-        
+
         if let Some(mtv) = circle_same1.is_colliding_mtv(&circle_same2) {
             assert!(mtv.length() > 0.0, "Same position circles should have non-zero MTV");
         } else {

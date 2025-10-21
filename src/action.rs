@@ -24,20 +24,20 @@ impl Action {
             ActionType::BasicAttack => Action {
                 action_type,
                 name: "Basic",
-                damage: 10,
+                damage: 12,
                 speed: 750.,
                 projectile_ct: 1,
-                cd: 0.3,
-                cd_reset: 0.3,
+                cd: 0.2,
+                cd_reset: 0.2,
             },
             ActionType::SpreadAttack => Action {
                 action_type,
                 name: "Spread",
-                damage: 5,
+                damage: 7,
                 speed: 600.,
                 projectile_ct: 7,
-                cd: 0.7,
-                cd_reset: 0.7,
+                cd: 0.6,
+                cd_reset: 0.6,
             }
         }
     }
@@ -59,7 +59,7 @@ impl Action {
             },
             ActionType::SpreadAttack => {
                 let polar_dir = cartesian_to_polar(dir); // assume it's (rho/length, theta/angle)
-                let spread = 0.07;
+                let spread = 0.02;
                 let mut projs: Vec<Projectile> = Vec::new();
                 for i in -(self.projectile_ct as i32)/2..(self.projectile_ct as i32)/2 {
                     projs.push(

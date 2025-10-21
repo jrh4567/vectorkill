@@ -36,7 +36,7 @@ impl Enemy {
                     target: None,
                 }
             }
-            EnemyType::Spawner { spawn_cd, spawn_cd_max } => { // this is weird syntax. idk if i like this.
+            EnemyType::Spawner { spawn_cd: _, spawn_cd_max: _ } => { // this is weird syntax. idk if i like this.
                 // Don't use this!
                 Enemy {
                     enemy_type: EnemyType::Spawner { spawn_cd: 5., spawn_cd_max: 5. },
@@ -101,9 +101,11 @@ impl Updatable for Enemy {
             EnemyType::Basic => {
                 //TODO: This will need to become A* at some point to navigate around obstacles
                 if let Some(target) = self.target {
-                    let direction = (target - self.shape.center).normalize();
-                    self.shape.center += direction * self.speed * delta;
-                    self.shape.rotation = direction.y.atan2(direction.x).to_degrees() + 45.;
+                    if (target - self.shape.center).length() < 700. {
+                        let direction = (target - self.shape.center).normalize();
+                        self.shape.center += direction * self.speed * delta;
+                        self.shape.rotation = direction.y.atan2(direction.x).to_degrees() + 45.;
+                    }
                 }
             }
             EnemyType::Spawner { ref mut spawn_cd, ref spawn_cd_max } => {
