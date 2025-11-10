@@ -46,8 +46,8 @@ async fn main() {
     let font_digit9_reg = load_ttf_font_from_bytes(FONT_DIGIT9_REG).unwrap();
 
     // let color = Color::default();
-    let s1 = Shape::new(center, 5, 100., 0.);
-    let s2 = Shape::new(center, 0, 25., 0.);
+    //let s1 = Shape::new(center, 5, 100., 0.);
+    //let s2 = Shape::new(center, 0, 25., 0.);
 
     // file::set_pc_assets_folder("assets");
     // let level1 = file::load_file("../map/level1").await.unwrap();
@@ -88,8 +88,8 @@ async fn main() {
         }
 
         // Drawing to world space
-        s1.draw(BLUE);
-        s2.draw(BLACK);
+        // s1.draw(BLUE);
+        // s2.draw(BLACK);
 
         em.update_all(&cam);
         em.draw_all();
